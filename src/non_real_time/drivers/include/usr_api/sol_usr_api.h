@@ -19,14 +19,14 @@
 
 typedef struct {
     u32 enable : 1;
-    u32 index : 3; /* Value range: 0~3 */
-    u32 reserved : 28;
+    u32 index : 4; /* Value range: 0~3 */
+    u32 reserved : 27;
 } sol_enable_s, *psol_enable_s;
 
 typedef struct {
     u32 cur : 1; /* 0: Obtain the data sent by the host. 1: Obtain the data received by the host. */
-    u32 index : 3; /* Value range: 0~3 */
-    u32 reserved : 28;
+    u32 index : 4; /* Value range: 0~3 */
+    u32 reserved : 27;
     u8 *p_read_buff;
     u32 length; /* <=2MByte, the length must be a multiple of 4 bytes. */
 } sol_data_read_s, *psol_data_read_s;

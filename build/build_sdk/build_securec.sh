@@ -45,14 +45,13 @@ ${SUDO}chown ${USER} $SECUREC_MODULE_SYMVERS
 
 echo "Building Securec ..."
 echo "${COMPILE_PROCESS_NUM}"
-cp -r $SRCDIR/${SECUREC_PLATFORM} ${KERNEL_PATH}
-cd ${KERNEL_PATH}/${SECUREC_PLATFORM}/src && echo "CWD: $(pwd)" && make clean && make
-exit_if_error $? ${SECUREC_PLATFORM}
-cp -r ${KERNEL_PATH}/${SECUREC_PLATFORM}/src/* $SRCDIR/${SECUREC_PLATFORM}/src
-cd $SRCDIR/${SECUREC_PLATFORM}/src
+cd ${KERNEL_PATH} && echo "CWD: $(pwd)" && make clean && make O=$SDK_BUILD_DIR/../output/kernel_build M=$SRCDIR/${SECUREC_PLATFORM}/src
+exit_if_error $? ${SECUREC_PLATFORM}=
 
+cd $SRCDIR/${SECUREC_PLATFORM}/src
 if [ "${KERNEL_VERSION_MAIN}" == "5.10" ];then
-	cp Module.symvers $SECUREC_MODULE_SYMVERS/Module.symvers
+	PROJECT_ROOT=$(cd ${SDK_BUILD_DIR}/../.. && pwd)
+	sed "s|${PROJECT_ROOT}/||" Module.symvers > $SECUREC_MODULE_SYMVERS/Module.symvers
 fi
 
 find . -name '*.ko' -exec $STRIP_EXEC -d {} \;

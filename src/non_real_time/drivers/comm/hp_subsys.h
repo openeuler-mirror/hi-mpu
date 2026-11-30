@@ -8,6 +8,12 @@
 #ifndef __HP_SUBSYS_H__
 #define __HP_SUBSYS_H__
 
+typedef struct hp_subsys_mgr {
+    atomic_t init_flag;
+    spinlock_t lock;
+    unsigned long virt_base;
+} hp_subsys_mgr_s;
+
 extern s32 hp_subsys_init(void);
 extern s32 hp_subsys_exit(void);
 extern s32 hp_subsys_reg_read(u32 reg_offset, u32 *reg_val);

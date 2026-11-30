@@ -12,20 +12,12 @@
 #include <linux/types.h>
 #include <linux/spinlock_types.h>
 #include <linux/io.h>
+#include "comm_knl_api.h"
 #include "io_config_t_addr_define.h"
 #include "io_config_r_addr_define.h"
 #include "io_config.h"
 
-#define IO_CONFIG_REG_SIZE 0x1000
-#define IO_CONFIG_TYPE_CNT 2
-
-struct io_config_mgr {
-    atomic_t init_flag;
-    spinlock_t lock;
-    unsigned long virt_base;
-};
-
-struct io_config_mgr g_io_mgr[IO_CONFIG_TYPE_CNT];
+static struct io_config_mgr g_io_mgr[IO_CONFIG_TYPE_CNT];
 
 static s32 io_config_init_by_type(u32 type)
 {
@@ -34,9 +26,9 @@ static s32 io_config_init_by_type(u32 type)
     }
 
     if (type == IO_CONFIG_R) {
-        g_io_mgr[type].virt_base = (unsigned long)ioremap(IO_CONFIG_R_BASE_ADDR, IO_CONFIG_REG_SIZE);
+        g_io_mgr[type].virt_base = (unsigned long)(uintptr_t)ioremap(IO_CONFIG_R_BASE_ADDR, IO_CONFIG_REG_SIZE);
     } else {
-        g_io_mgr[type].virt_base = (unsigned long)ioremap(IO_CONFIG_T_BASE_ADDR, IO_CONFIG_REG_SIZE);
+        g_io_mgr[type].virt_base = (unsigned long)(uintptr_t)ioremap(IO_CONFIG_T_BASE_ADDR, IO_CONFIG_REG_SIZE);
     }
 
     if (!g_io_mgr[type].virt_base) {
@@ -55,7 +47,7 @@ static s32 io_config_exit_by_type(u32 type)
         atomic_set(&g_io_mgr[type].init_flag, 0);
 
         if (g_io_mgr[type].virt_base) {
-            iounmap((void *)g_io_mgr[type].virt_base);
+            iounmap((void *)(uintptr_t)g_io_mgr[type].virt_base);
         }
     }
 
@@ -70,6 +62,11 @@ static s32 io_config_exit_by_type(u32 type)
 s32 io_config_exit(void)
 {
     s32 ret;
+
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        /* 1712 adapts to IO_CONFIG and can be use 'return io_config_exit_by_type(IO_CONFIG_R)' */
+        return 0;
+    }
 
     ret = io_config_exit_by_type(IO_CONFIG_R);
     if (ret) {
@@ -87,6 +84,11 @@ s32 io_config_exit(void)
 s32 io_config_init(void)
 {
     s32 ret;
+
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        // 1712 initialization I/O multiplexing can be use 'return io_config_init_by_type(IO_CONFIG_R)';
+        return 0;
+    }
 
     ret = io_config_init_by_type(IO_CONFIG_R);
     if (ret) {
@@ -119,7 +121,7 @@ static s32 io_config_reg_read(u32 type, u32 reg_offset, u32 *reg_val)
     }
 
     spin_lock_irqsave(&g_io_mgr[type].lock, irqflags);
-    *reg_val = readl((void *)(g_io_mgr[type].virt_base + reg_offset));
+    *reg_val = readl((void *)(uintptr_t)(g_io_mgr[type].virt_base + reg_offset));
     spin_unlock_irqrestore(&g_io_mgr[type].lock, irqflags);
 
     return 0;
@@ -158,7 +160,7 @@ static s32 io_config_reg_write(u32 type, u32 reg_offset, u32 reg_val)
     }
 
     spin_lock_irqsave(&g_io_mgr[type].lock, irqflags);
-    writel(reg_val, (void *)(g_io_mgr[type].virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_io_mgr[type].virt_base + reg_offset));
     spin_unlock_irqrestore(&g_io_mgr[type].lock, irqflags);
 
     return 0;
@@ -198,10 +200,10 @@ static s32 io_config_reg_read_write(u32 type, u32 reg_offset, u32 reg_mask, u32 
     }
 
     spin_lock_irqsave(&g_io_mgr[type].lock, irqflags);
-    reg_val = readl((void *)(g_io_mgr[type].virt_base + reg_offset));
+    reg_val = readl((void *)(uintptr_t)(g_io_mgr[type].virt_base + reg_offset));
     reg_val &= ~reg_mask;
     reg_val |= (val & reg_mask);
-    writel(reg_val, (void *)(g_io_mgr[type].virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_io_mgr[type].virt_base + reg_offset));
     spin_unlock_irqrestore(&g_io_mgr[type].lock, irqflags);
 
     return 0;
@@ -251,14 +253,14 @@ static s32 io_config_reg_set_bits(u32 type, u32 reg_offset, u32 reg_mask, u32 se
     }
 
     spin_lock_irqsave(&g_io_mgr[type].lock, irqflags);
-    reg_val = readl((void *)(g_io_mgr[type].virt_base + reg_offset));
+    reg_val = readl((void *)(uintptr_t)(g_io_mgr[type].virt_base + reg_offset));
     reg_val &= ~reg_mask;
 
     if (set_bit) {
         reg_val |= reg_mask;
     }
 
-    writel(reg_val, (void *)(g_io_mgr[type].virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_io_mgr[type].virt_base + reg_offset));
     spin_unlock_irqrestore(&g_io_mgr[type].lock, irqflags);
 
     return 0;

@@ -1,0 +1,12 @@
+diff -Naur linux5.10_bak/drivers/irqchip/irq-gic-v3.c linux5.10/drivers/irqchip/irq-gic-v3.c
+--- linux5.10_bak/drivers/irqchip/irq-gic-v3.c	2025-02-19 10:13:59.000000000 +0800
++++ linux5.10/drivers/irqchip/irq-gic-v3.c	2026-02-09 15:18:05.334187257 +0800
+@@ -1310,7 +1310,7 @@
+ 				  gic_starting_cpu, NULL);
+ 
+ 	/* Register all 8 non-secure SGIs */
+-	base_sgi = __irq_domain_alloc_irqs(gic_data.domain, -1, 8,
++	base_sgi = __irq_domain_alloc_irqs(gic_data.domain, -1, 10,
+ 					   NUMA_NO_NODE, &sgi_fwspec,
+ 					   false, NULL);
+ 	if (WARN_ON(base_sgi <= 0))

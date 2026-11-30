@@ -8,6 +8,12 @@
 #ifndef __LP_SUBSYS_H__
 #define __LP_SUBSYS_H__
 
+typedef struct lp_subsys_mgr {
+    atomic_t init_flag;
+    spinlock_t lock;
+    unsigned long virt_base;
+} lp_subsys_mgr_s;
+
 extern s32 lp_subsys_init(void);
 extern s32 lp_subsys_exit(void);
 /*

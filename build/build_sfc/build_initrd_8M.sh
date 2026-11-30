@@ -13,7 +13,7 @@ if [ ! -d "sfc_output" ] ; then
     echo "please run build_sfc.sh first!"
 fi
 
-if [ ! -d "$INITRD_8M_PATH" ]; 
+if [ ! -d "$INITRD_8M_PATH" ];
 then
     echo "make initrd_8M directory"
     mkdir initrd_8M
@@ -47,7 +47,7 @@ function change_bin()
 
 function change_etc()
 {
-    sudo cp $INITRD_8M_PATH/../rc.sysinit8M $INITRD_8M_PATH/etc/init.d/rc.sysinit
+    sudo cp $INITRD_8M_PATH/../init/rc.sysinit8M_3093 $INITRD_8M_PATH/etc/init.d/rc.sysinit
     sudo rm $INITRD_8M_PATH/etc/rcS.d/S99run-postinsts
 }
 

@@ -11,6 +11,15 @@
 #define IO_CONFIG_R 0
 #define IO_CONFIG_T 1
 
+#define IO_CONFIG_REG_SIZE 0x1000
+#define IO_CONFIG_TYPE_CNT 2
+
+struct io_config_mgr {
+    atomic_t init_flag;
+    spinlock_t lock;
+    unsigned long virt_base;
+};
+
 extern s32 io_config_init(void);
 extern s32 io_config_exit(void);
 /*

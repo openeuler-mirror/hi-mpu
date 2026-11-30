@@ -731,7 +731,7 @@ SECUREC_INLINE void SecSetDefaultScanSpec(SecScanSpec *spec)
 SECUREC_INLINE void  SecDecodeScanQualifier(const SecUnsignedChar **format, SecScanSpec *spec, int *finishFlag)
 {
     switch (**format) {
-        case SECUREC_CHAR('F'): /* fall-through */ /* FALLTHRU */
+        case SECUREC_CHAR('F'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
         case SECUREC_CHAR('N'):
             break;
         case SECUREC_CHAR('h'):
@@ -743,10 +743,10 @@ SECUREC_INLINE void  SecDecodeScanQualifier(const SecUnsignedChar **format, SecS
             spec->numberWidth = SECUREC_NUM_WIDTH_LONG_LONG;  /* For intmax_t or uintmax_t */
             spec->numberArgType = 1;
             break;
-        case SECUREC_CHAR('t'): /* fall-through */ /* FALLTHRU */
+        case SECUREC_CHAR('t'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
 #endif
 #if SECUREC_IN_KERNEL
-        case SECUREC_CHAR('Z'): /* fall-through */ /* FALLTHRU */
+        case SECUREC_CHAR('Z'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
 #endif
         case SECUREC_CHAR('z'):
 #ifdef SECUREC_ON_64BITS
@@ -756,7 +756,7 @@ SECUREC_INLINE void  SecDecodeScanQualifier(const SecUnsignedChar **format, SecS
             spec->numberWidth = SECUREC_NUM_WIDTH_LONG;
 #endif
             break;
-        case SECUREC_CHAR('L'):    /* For long double */ /* fall-through */ /* FALLTHRU */
+        case SECUREC_CHAR('L'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */ /* For long double */
         case SECUREC_CHAR('q'):
             spec->numberWidth = SECUREC_NUM_WIDTH_LONG_LONG;
             spec->numberArgType = 1;
@@ -1905,9 +1905,9 @@ int SecInputS(SecFileStream *stream, const char *cFormat, va_list argList)
                     spec.widthSet = 1;
                     spec.width = 1;
                 }
-                /* fall-through */ /* FALLTHRU */
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */
             case 's': /* Also 'S': */
-                /* fall-through */ /* FALLTHRU */
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */
             case SECUREC_BRACE:
                 /* Unset last char to stream */
                 SecUnGetChar(spec.ch, stream, &(spec.charCount));
@@ -1970,11 +1970,11 @@ int SecInputS(SecFileStream *stream, const char *cFormat, va_list argList)
 #ifdef SECUREC_ON_64BITS
                 spec.numberArgType = 1;
 #endif
-                /* fall-through */ /* FALLTHRU */
-            case 'o': /* fall-through */ /* FALLTHRU */
-            case 'u': /* fall-through */ /* FALLTHRU */
-            case 'd': /* fall-through */ /* FALLTHRU */
-            case 'i': /* fall-through */ /* FALLTHRU */
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+            case 'o': FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+            case 'u': FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+            case 'd': FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+            case 'i': FALLTHROUGH; /* fall-through */ /* FALLTHRU */
             case 'x':
                 /* Unset last char to stream */
                 SecUnGetChar(spec.ch, stream, &(spec.charCount));
@@ -2006,8 +2006,8 @@ int SecInputS(SecFileStream *stream, const char *cFormat, va_list argList)
                     SecAssignNumber(&spec);
                 }
                 break;
-            case 'e': /* fall-through */ /* FALLTHRU */
-            case 'f': /* fall-through */ /* FALLTHRU */
+            case 'e': FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+            case 'f': FALLTHROUGH; /* fall-through */ /* FALLTHRU */
             case 'g': /* Scan a float */
                 /* Unset last char to stream */
                 SecUnGetChar(spec.ch, stream, &(spec.charCount));

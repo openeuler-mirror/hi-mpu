@@ -87,100 +87,100 @@ SECUREC_INLINE const SecStrBuf32Union *SecStrictAliasingCast(const SecStrBuf32 *
     switch (count) { \
         case 32: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 31: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 30: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 29: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 28: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 27: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 26: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 25: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 24: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 23: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 22: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 21: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 20: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 19: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 18: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 17: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 16: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 15: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 14: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 13: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 12: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 11: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 10: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 9: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 8: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 7: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 6: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 5: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 4: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 3: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 2: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         case 1: \
             *(pDest_++) = (unsigned char)(c); \
-            /* fall-through */ /* FALLTHRU */ \
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
         default: \
             /* Do nothing */ \
             break; \

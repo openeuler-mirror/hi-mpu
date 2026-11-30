@@ -14,6 +14,7 @@
 #include <linux/types.h>
 #include <linux/of.h>
 #include <linux/spinlock_types.h>
+#include <linux/miscdevice.h>
 #endif
 
 /* Timer working mode */
@@ -40,12 +41,12 @@ typedef enum {
     TIMER_CNT_SZ_MAX
 } hisi_timer_cnt_sz;
 
-#define HISI_TIMER_INIT_MAGIC              (0x5A5AA5A5)
-#define HISI_TIMER_MAX_NUM                 (6)
-#define HISI_TIMER_CLKSEL_OSCILLATOR_DIV64 (0)
-#define HISI_TIMER_CLKSEL_OSCILLATOR       (1)
-#define HISI_TIMER_CLKSEL_BUS_FREQ         (2) /* Default */
-#define HISI_TIMER_IRQ_NAME_LEN            (24)
+#define HISI_TIMER_INIT_MAGIC               0x5A5AA5A5
+#define HISI_TIMER_MAX_NUM                  6
+#define HISI_TIMER_CLKSEL_OSCILLATOR_DIV64  0
+#define HISI_TIMER_CLKSEL_OSCILLATOR        1
+#define HISI_TIMER_CLKSEL_BUS_FREQ          2 /* Default */
+#define HISI_TIMER_IRQ_NAME_LEN             24
 
 #ifdef __KERNEL__
 struct hisi_timer;
@@ -58,33 +59,17 @@ typedef void (*hitimer_irq_handler_t)(struct hisi_timer *hitimer);
  * with spin_lock_irqsave() and spin_unlock_irqrestore()
  */
 typedef struct {
-    /* User optional operations */
-    void (*set_priv_data)(struct hisi_timer *hitimer, void *priv_data);
-    void *(*get_priv_data)(struct hisi_timer *hitimer);
-    /* Base operations */
-    s32(*get_bgload_value)(struct hisi_timer *hitimer,
-                           u32 *bgload_l, u32 *bgload_h); /* For periodic mode usage */
-    s32(*set_bgload_value)(struct hisi_timer *hitimer,
-                           u32 bgload_l, u32 bgload_h);
-    s32(*get_load_value)(struct hisi_timer *hitimer,
-                         u32 *load_l, u32 *load_h);
-    s32(*set_load_value)(struct hisi_timer *hitimer,
+    s32(*set_load_value)(const struct hisi_timer *hitimer,
                          u32 load_l, u32 load_h);
-    s32 (*get_cnt_value)(struct hisi_timer *hitimer, u32 *val_l, u32 *val_h);
-    s32(*get_timer_ctrl)(struct hisi_timer *hitimer, hisi_timer_mode *mode,
-                         hisi_timer_prediv *prediv, hisi_timer_cnt_sz *cnt_sz);
-    s32(*set_timer_ctrl)(struct hisi_timer *hitimer, hisi_timer_mode mode,
+    s32 (*get_cnt_value)(const struct hisi_timer *hitimer, u32 *val_l, u32 *val_h);
+    s32(*set_timer_ctrl)(const struct hisi_timer *hitimer, hisi_timer_mode mode,
                          hisi_timer_prediv prediv, hisi_timer_cnt_sz cnt_sz);
-    s32 (*register_irq_handler)(struct hisi_timer *hitimer, hitimer_irq_handler_t handler);
+    s32 (*register_irq_handler)(struct hisi_timer *hitimer, hitimer_irq_handler_t handler, void *priv_data);
     s32 (*unregister_irq_handler)(struct hisi_timer *hitimer);
-    s32 (*enable_irq)(struct hisi_timer *hitimer);
-    s32 (*disable_irq)(struct hisi_timer *hitimer);
-    s32 (*get_enable)(struct hisi_timer *hitimer, s32 *en);
-    s32 (*start)(struct hisi_timer *hitimer);
-    s32 (*stop)(struct hisi_timer *hitimer);
-    /* Raw register access: for debug interface */
-    s32 (*read_reg)(struct hisi_timer *hitimer, u32 reg_off, u32 *val);
-    s32 (*write_reg)(struct hisi_timer *hitimer, u32 reg_off, u32 val);
+    s32 (*enable_irq)(const struct hisi_timer *hitimer);
+    s32 (*disable_irq)(const struct hisi_timer *hitimer);
+    s32 (*start)(const struct hisi_timer *hitimer);
+    s32 (*stop)(const struct hisi_timer *hitimer);
     s32 (*debug_on)(struct hisi_timer *hitimer, s32 dbg_flag);
 } hisi_timer_operations;
 
@@ -114,7 +99,7 @@ struct hisi_timer {
 };
 
 /* User interfaces */
-struct hisi_timer *hitimer_request(u32 timer_id, const char *module_name, void *priv_data);
+struct hisi_timer *hitimer_request(u32 timer_id, const char *module_name);
 void hitimer_release(u32 timer_id, const char *module_name);
 s32 hitimer_query(u32 timer_id, s32 *is_held, char *held_module);
 #endif /* __KERNEL_H__ */
@@ -160,6 +145,20 @@ struct hitimer_ioctl {
         u32 timer_l;
         u32 timer_h;
     } args;
+};
+
+struct hisi_timer_mgr {
+    s32 init_flag[HISI_TIMER_MAX_NUM];
+    struct hisi_timer hitimer[HISI_TIMER_MAX_NUM];
+    s32 chrdev_registered;
+    struct miscdevice miscdev;
+};
+
+struct hisi_timer_of_cfg {
+    u32 timer_id;
+    s32 v_irq;
+    void __iomem *virt_base;
+    u32 clk_sel;
 };
 
 #endif /* __TIMER_H__ */

@@ -261,6 +261,29 @@ typedef union {
 typedef union {
     /* Define the struct bits */
     struct {
+        unsigned int    spi0_in_n           : 1; /* [0] */
+        unsigned int    spi0_mst_status     : 1; /* [1] */
+        unsigned int    spi0_ssp_flag       : 1; /* [2] */
+        unsigned int    spi0_txe_status     : 1; /* [3] */
+        unsigned int    spi0_rxf_status     : 1; /* [4] */
+        unsigned int    spi0_nintr          : 1; /* [5] */
+        unsigned int    spi1_in_n           : 1; /* [6] */
+        unsigned int    spi1_mst_status     : 1; /* [7] */
+        unsigned int    spi1_ssp_flag       : 1; /* [8] */
+        unsigned int    spi1_txe_status     : 1; /* [9] */
+        unsigned int    spi1_rxf_status     : 1; /* [10] */
+        unsigned int    spi1_nintr          : 1; /* [11] */
+        unsigned int    reserved_0          : 22; /* [31..12] */
+    } bits;
+
+    /* Define an unsigned member */
+    unsigned int    val;
+} u_lpsc_spi_ctrl_1712;
+
+/* Define the union u_lpsc_spi_ctrl */
+typedef union {
+    /* Define the struct bits */
+    struct {
         unsigned int    spi0_in_n             : 1; /* [0]  */
         unsigned int    spi0_cs_polarity0     : 1; /* [1]  */
         unsigned int    spi0_cs_polarity1     : 1; /* [2]  */
@@ -277,6 +300,28 @@ typedef union {
     /* Define an unsigned member */
     unsigned int    val;
 } u_lpsc_spi_ctrl;
+
+typedef union {
+    /* Define the struct bits */
+    struct {
+        unsigned int    spi0_in_n           : 1; /* [0] */
+        unsigned int    spi0_mst_status     : 1; /* [1] */
+        unsigned int    spi0_ssp_flag       : 1; /* [2] */
+        unsigned int    spi0_txe_status     : 1; /* [3] */
+        unsigned int    spi0_rxf_status     : 1; /* [4] */
+        unsigned int    spi0_nintr          : 1; /* [5] */
+        unsigned int    spi1_in_n           : 1; /* [6] */
+        unsigned int    spi1_mst_status     : 1; /* [7] */
+        unsigned int    spi1_ssp_flag       : 1; /* [8] */
+        unsigned int    spi1_txe_status     : 1; /* [9] */
+        unsigned int    spi1_rxf_status     : 1; /* [10] */
+        unsigned int    spi1_nintr          : 1; /* [11] */
+        unsigned int    reserved_0          : 22; /* [31..12] */
+    } bits;
+
+    /* Define an unsigned member */
+    unsigned int    val;
+} u_lpsc_spi_ctrl_3095;
 
 /* Define the union u_lpsc_mdio_sdio_ctrl */
 typedef union {
@@ -2491,9 +2536,9 @@ typedef union {
         unsigned int    sfc1_addr_remap_mode  : 2; /* [11..10]  */
         unsigned int    emmc_haddr_offset     : 4; /* [15..12]  */
         unsigned int    emmc_addr_remap_mode  : 2; /* [17..16]  */
-        unsigned int    sdio_haddr_offset     : 4; /* [21..18]  */
-        unsigned int    sdio_addr_remap_mode  : 2; /* [23..22]  */
-        unsigned int    reserved_0            : 8; /* [31..24]  */
+        unsigned int    sdio_haddr_offset     : 6; /* [23..18]  */
+        unsigned int    sdio_addr_remap_mode  : 2; /* [25..24]  */
+        unsigned int    reserved_0            : 6; /* [31..26]  */
     } bits;
 
     /* Define an unsigned member */
@@ -2504,10 +2549,12 @@ typedef union {
 typedef union {
     /* Define the struct bits */
     struct {
-        unsigned int    dmac_awaddr_offset    : 4; /* [3..0]  */
-        unsigned int    dmac_araddr_offset    : 4; /* [7..4]  */
-        unsigned int    dmac_addr_remap_mode  : 2; /* [9..8]  */
-        unsigned int    reserved_0            : 22; /* [31..10]  */
+        unsigned int    dmac_awaddr_offset    : 6;  /* [5....0]  */
+        unsigned int    dmac_araddr_offset    : 6;  /* [11...6]  */
+        unsigned int    dmac_addr_remap_mode  : 2;  /* [13..12]  */
+        unsigned int    dmac_awaddr_sel       : 2;  /* [15..14]  */
+        unsigned int    dmac_araddr_sel       : 2;  /* [17..16]  */
+        unsigned int    reserved_0            : 14; /* [31..18]  */
     } bits;
 
     /* Define an unsigned member */

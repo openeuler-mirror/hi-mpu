@@ -13,7 +13,7 @@
 
 /* use 'w' as magic number */
 #define WDG_IOC_MAGIC               'w'
-#define WDG_CMD_MAX_NR              6
+#define WDG_CMD_MAX_NR              7
 
 /* User feeds the watchdog. */
 #define WDG_CMD_FEED_BY_USER        _IOW(WDG_IOC_MAGIC, 0, unsigned int)
@@ -35,6 +35,9 @@
 
 /* Simulate watchdog timeout */
 #define WDG_CMD_TIMEOUT             _IOW(WDG_IOC_MAGIC, 6, unsigned int)
+
+/* Set watchdog delay reset time */
+#define WDG_CMD_DELAY_RESET         _IOW(WDG_IOC_MAGIC, 7, unsigned int)
 
 typedef struct {
     unsigned int wdg_id;

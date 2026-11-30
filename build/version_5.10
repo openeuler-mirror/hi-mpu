@@ -1,18 +1,19 @@
 #Common versions
-export MAJOR=16
-export MINOR=1
-export REV=10
+export MAJOR=3
+export MINOR=26
+export REV=0
 
-#Private build version
-export SDK_BUILD=2
-export L0_BUILD=2
-export L1_BUILD=2
-export UBOOT_BUILD=2
-export PME_BUILD=2
+#Private build versionv
+export SDK_BUILD=0
+export L0_BUILD=0
+export L1_BUILD=0
+export UBOOT_BUILD=0
+export PME_BUILD=0
 #Secure firmware versions
 export L0FW_SECURE_VERSION=1
 export L1FW_SECURE_VERSION=1
 export UBOOT_SECURE_VERSION=1
+export COPFW_SECURE_VERSION=1
 #Secure firmware version revoke masks, low/high mean low 16 bits or high 16 bits
 export L0FW_SECVER_REVOKE_MASK_LOW=0
 export L0FW_SECVER_REVOKE_MASK_HIGH=0

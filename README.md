@@ -4,48 +4,86 @@
 
 
 # **目录整体结构**
-| 一层 | 二层 | 三层 | 描述 |
-|--|--|--|--|
-|build  |  |  |构建脚本目录	|
-|custom  |  |  |用户定制文件存放目录	|
-| | open_euler |  |	存放openEuler提供的三个基础组件：文件系统 *cpio.gz、内核镜像 zImage、内核配置文件 defconfig-kernel|
-| | usr |  | 存放用户定制化文件目录	|
-|open_source  |  |  ||
-| | arm-trusted-firmware-2.7 |  |arm-trusted-firmware-2.7源码目录|
-| | libmetal |  |混合部署libmetal源码目录|
-| | mcs |  |混合部署mcs驱动源码目录|
-| | musl |  |musl库源码目录|
-| | open-amp |  |混合部署open-amp框架源码目录|
-| | u-boot |  |u-boot源码目录|
-|platform  |  |  |	平台软件目录|
-| | osal |  |适配层代码目录|
-| |  | uniproton |uniproton接口适配代码目录|
-| | securec |  |安全c库目录|
-|src  |  |  ||
-| | non_real_time |  |非实时侧(openEuler)侧驱动相关代码目录|
-| |  real_time |  |实时侧驱动(uniproton)代码相关目录|
-| |  patches |  |开源代码相关patch|
-| |  samples |  |sample用例目录|
-| |  | non_real_time |非实时侧(openEuler)用例目录|
-| |  | real_time |实时侧(uniproton)驱动用例|
-| tools |  |  |工具源码目录|
-|  |  coremsg|  |coremsg代码目录|
-|  |  dts|  |dts转换工具代码目录|
-|  |  emmc_divide|  |emmc分区工具代码目录|
-| doc |  |  |编译、升级相关文档|
+| 一层 | 二层 | 三层 | 四层 | 描述 | 备注 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| build | | | | 构建脚本目录 | |
+| custom | | | | 客户定制文件存放目录 | |
+| | open_euler | | | 存放openEuler文件系统zImage、defconfig-kernel文件目录 | |
+| | usr | | | 存放用户定制化文件目录 | |
+| tools | | | | 自研工具代码仓-工具源码目录 | |
+| | coremsg | | | coremsg代码目录 | |
+| | dts | | | dts转换工具代码目录 | |
+| | secure_sign_tools | | | 安全签名相关工具 | |
+| open_source | | | | 开源软件目录 | |
+| | u-boot | | | u-boot源码目录 | |
+| | atf | | | arm-trusted firmware源码 | |
+| src | | | | | |
+| | non_real_time | | | 非实时侧代码目录 | |
+| | | drivers | | 驱动代码仓 | |
+| | patches | | | patch目录 | |
+| | samples | | | sample代码目录 | |
+| | tools | | | 工具源码目录 | |
+| platform | | | | 平台软件目录 | |
+| | securec | | | 安全函数库目录 | |
+| | | cmake | | CMake 构建配置 | |
+| | | include | | 公共头文件 | |
+| | | src | | 安全函数实现 | |
+| | osal | | | 适配层代码目录 | |
+| | firmware | | | hilink、ddr固件 |
+| | secure_m3 | | | 安全启动固件 |
 
 
 # 快速上手
-	1. 参考openEuler相关文档，在docker里编译出相应版本的zImage、*cpio.gz，然后和defconfig-kernel,并放至mpu_solution/custom/open_euler目录
-    2. 在mpu_solution目录执行build.sh脚本编译相应版本，支持的版本为：
-    	oe
-        oe_uniproton
-    3. 编译后的烧片包在build/build_hi3093/output目录，烧片包文件为：
-    	Hi3093_ext4fs.img
-        u-boot_rsa_4096.bin
-        Hi3093_ext4fs_cms.bin
-	4. 用步骤3编译好的烧片包进行烧写升级, 升级方法为：
-    	将步骤3编译好的文件和l0fw_rsa_4096.bin和l1fw_rsa_4096.bin这两个文件通过ssh上传至单板/tmp目录，然后在/tmp目录执行 sh /hi3093_upgrade.sh 4096命令升级
+1. **准备内核镜像与配置文件**  
+   参考 openEuler 相关文档，在 Docker 环境中编译生成对应版本的 `zImage`、`*.cpio.gz`，并将其与 `defconfig-kernel` 文件一同放置到 `mpu_solution/custom/open_euler` 目录。
+
+2. **编译工程**  
+   进入 `mpu_solution` 目录，执行 `build.sh` 脚本进行编译。当前支持的编译版本为：  
+   - `oe`  
+   - `oe_ubmc`
+
+3. **获取烧录镜像**  
+   编译完成后，生成的烧录包位于 `/build/build_hi309x/output/` 目录，镜像文件名为：  
+   `Hi3095_ext4fs.img`
+
+4. **烧录与升级**  
+   使用步骤 3 中生成的烧录包进行烧录升级，具体操作步骤如下：
+
+   #### 4.1 硬件设置  
+   检查拨码开关 `SW1`，将开关 1 至 4 均拨至 **ON** 侧，即设置为 `0000` 状态。
+
+   #### 4.2 镜像传输  
+   系统启动后，通过网口将 `Hi3095_ext4fs.img` 文件传输至单板的 `/tmp` 目录。
+
+   #### 4.3 分区处理  
+   - **若 eMMC 未分区**：需先创建 `p1` 分区。执行以下命令进行分区操作：  
+     ```bash
+     fdisk /dev/mmcblk0
+     ```  
+     操作示例：  
+     - 输入 `n` 创建新分区  
+     - 输入 `p` 选择主分区  
+     - 输入 `1` 设置分区编号为 1  
+     - 输入 `144` 设置起始扇区（sector）  
+     - 输入 `+768M` 设置终止扇区（sector）  
+     - 输入 `w` 保存分区表  
+     > 注意：扇区起止之差应大于 2.1 倍 eMMC 镜像构建的文件系统大小。
+
+   - **若 eMMC 已分区**：直接执行以下命令卸载分区：  
+     ```bash
+     umount /dev/mmcblk0p1
+     ```
+	#### 4.4 执行烧录  
+	依次执行以下命令完成镜像烧录与环境变量配置：
+	```bash
+	dd if=/tmp/Hi3095_ext4fs.img of=/dev/mmcblk0p1 bs=1024k
+	sync
+	dd if=/dev/zero of=/dev/mmcblk0 seek=16 count=128 bs=512 conv=fsync
+	fw_setenv boot_kernel_media 1   # 切换启动介质为 eMMC（0 表示 SFC）
+	fw_setenv saveenv
+    ```
+    #### 4.5 重启单板  
+    烧录完成后，重启单板即可进入新系统。
 
 
 # 参与贡献
@@ -57,4 +95,3 @@
     
 #  开源许可
  	src/non_real_time/drivers目录下的驱动相关代码使用 GPL v2.0 license
-    src/real_time/drivers目录下的实时侧驱动代码使用 MulanPSL-2.0 license

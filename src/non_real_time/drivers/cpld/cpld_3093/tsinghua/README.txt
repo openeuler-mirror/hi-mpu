@@ -1,0 +1,1 @@
+scan chain and replace bypass before upgrade cpld.

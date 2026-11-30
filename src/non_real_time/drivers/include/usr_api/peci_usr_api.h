@@ -2,7 +2,7 @@
 /*
  * peci user api
  *
- * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2026. All rights reserved.
  */
 
 #ifndef _PECI_USR_API_H_
@@ -17,7 +17,7 @@
 
 #define PECI_CMD_MAX_NR         1
 
-#define PECI_MAX_DATA_NUM       32
+#define PECI_MAX_DATA_NUM       64
 
 
 typedef struct PECI_CMD_STRU {

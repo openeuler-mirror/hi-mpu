@@ -30,6 +30,9 @@ s32 hw_acquire_hard_lock(u32 lock_id);
 /* Release a hardware lock. Do not use it for interrupt contexts. */
 void hw_release_hard_lock(u32 lock_id);
 
+/* Exclusive lock status query */
+s32 hw_query_exclusive_lock_status(u32 lock_id);
+
 /*
  * Obtaining the exclusive lock. 0: Obtaining the lock succeeded.
  * Other: Failed to obtain the lock. Do not use it for interrupt context.

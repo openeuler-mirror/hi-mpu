@@ -1,0 +1,32 @@
+[ req ]
+default_bits = 4096
+distinguished_name = req_distinguished_name
+prompt = no
+string_mask = utf8only
+x509_extensions = extensions
+
+[ req_distinguished_name ]
+C = CN
+O = Test
+CN = Timestamp Certificate
+
+[ extensions ]
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid, issuer
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, nonRepudiation, digitalSignature
+extendedKeyUsage = critical, timeStamping
+
+[ tsa ]
+default_tsa = tsa_config1
+
+[ tsa_config1 ]
+serial = ./serial
+crypto_device = builtin
+#certs = ./certs/tsa.pem
+signer_digest = sha256
+default_policy	= 1.2.3.4.1
+other_policies	= 1.2.3.4.5.6, 1.2.3.4.5.7
+digests = sha1, sha256, sha384, sha512
+ess_cert_id_chain = no
+ess_cert_id_alg = sha1

@@ -1,0 +1,296 @@
+#!/bin/sh
+source $PWD/../../common
+source $PWD/../../../version_5.10
+
+function bsbc_com_header_fill()
+{
+    #Head magic number
+    bin_mod $1 0 4 cc33cc33 > /dev/null
+
+    #Head ver tag
+    bin_mod_str $1 4 11 "headver2tag" > /dev/null
+
+    #HW root hash alg
+    hex_byte_str=`u32_to_hex_byte_array 4`
+    bin_mod $1 16 4 $hex_byte_str > /dev/null
+
+    #HW root pub key index
+    hex_byte_str=`u32_to_hex_byte_array 0`
+    bin_mod $1 20 4 $hex_byte_str > /dev/null
+
+    #HW desc sign alg
+    hex_byte_str=`u32_to_hex_byte_array $((0x8010000))`
+    bin_mod $1 24 4 $hex_byte_str > /dev/null
+
+    #HW desc sign len
+    hex_byte_str=`u32_to_hex_byte_array 512`
+    bin_mod $1 28 4 $hex_byte_str > /dev/null
+
+    #H2C license mode
+    hex_byte_str=`u32_to_hex_byte_array 0`
+    bin_mod $1 32 4 $hex_byte_str > /dev/null
+
+    #H2C cert offset
+    hex_byte_str=`u32_to_hex_byte_array 4736`
+    bin_mod $1 36 4 $hex_byte_str > /dev/null
+
+    #H2C cert len
+    hex_byte_str=`u32_to_hex_byte_array 2048`
+    bin_mod $1 40 4 $hex_byte_str > /dev/null
+
+    #Boot hash alg
+    hex_byte_str=`u32_to_hex_byte_array 4`
+    bin_mod $1 44 4 $hex_byte_str > /dev/null
+
+    #Reserved
+    hex_byte_str=`u32_to_hex_byte_array 0`
+    bin_mod $1 48 4 $hex_byte_str > /dev/null
+    bin_mod $1 52 4 $hex_byte_str > /dev/null
+    bin_mod $1 56 4 $hex_byte_str > /dev/null
+    bin_mod $1 60 4 $hex_byte_str > /dev/null
+    #CSM reserved
+    bin_mod $1 64 4 $hex_byte_str > /dev/null
+    bin_mod $1 68 4 $hex_byte_str > /dev/null
+    bin_mod $1 72 4 $hex_byte_str > /dev/null
+    bin_mod $1 76 4 $hex_byte_str > /dev/null
+
+    #CSM root hash alg
+    hex_byte_str=`u32_to_hex_byte_array 4`
+    bin_mod $1 80 4 $hex_byte_str > /dev/null
+
+    #CSM root pub key index
+    hex_byte_str=`u32_to_hex_byte_array 0`
+    bin_mod $1 84 4 $hex_byte_str > /dev/null
+
+    #CSM desc sign alg
+    hex_byte_str=`u32_to_hex_byte_array $((0x8010000))`
+    bin_mod $1 88 4 $hex_byte_str > /dev/null
+
+    #CSM desc sign len
+    hex_byte_str=`u32_to_hex_byte_array 512`
+    bin_mod $1 92 4 $hex_byte_str > /dev/null
+}
+
+function bsbc_root_key_table_header_fill()
+{
+    #Root pub key0 rsa alg
+    hex_byte_str=`u32_to_hex_byte_array 0`
+    bin_mod $1 $(($2 + 0)) 4 $hex_byte_str > /dev/null
+
+    #Root pub key0 rsa len
+    hex_byte_str=`u32_to_hex_byte_array 512`
+    bin_mod $1 $(($2 + 4)) 4 $hex_byte_str > /dev/null
+}
+
+function bsbc_rsa_signature_fill()
+{
+    bin_mod_file $1 $2 512 bsbc_rsa_img_desc.bin.rsa
+}
+
+function bsbc_rsa_aes_signature_fill()
+{
+    bin_mod_file $1 $2 512 bsbc_rsa_aes_img_desc.bin.rsa
+}
+
+function bsbc_img_desc_fill()
+{
+    #Code tag
+    bin_mod_str $1 $(($2 + 0)) 14 "hisechboot1tag" > /dev/null
+
+    #Code NVcnt
+    hex_byte_str=`u32_to_hex_byte_array $L0FW_SECURE_VERSION`
+    bin_mod $1 $(($2 + 16)) 4 $hex_byte_str > /dev/null
+
+    #Code hash alg
+    hex_byte_str=`u32_to_hex_byte_array 4`
+    bin_mod $1 $(($2 + 20)) 4 $hex_byte_str > /dev/null
+
+    #Code offset
+    hex_byte_str=`u32_to_hex_byte_array 384`
+    bin_mod $1 $(($2 + 24)) 4 $hex_byte_str > /dev/null
+
+    #Code len
+    hex_byte_str=`stat -c %s $3`
+    hex_byte_str=`u32_to_hex_byte_array $hex_byte_str`
+    bin_mod $1 $(($2 + 28)) 4 $hex_byte_str > /dev/null
+
+    #Code head hash
+    touch bsbc_tmp
+    dd if=$1 of=bsbc_tmp bs=1 skip=0 count=128
+    HASH_VALUE=`sha512sum bsbc_tmp`
+	echo $HASH_VALUE > bsbc_hash.tmp
+	hex2bin bsbc_hash.tmp bsbc_hash
+    bin_mod_file $1 $(($2 + 0x20)) 64 bsbc_hash
+
+    #Code hash
+    HASH_VALUE=`sha512sum $3`
+	echo $HASH_VALUE > bsbc_hash.tmp
+	hex2bin bsbc_hash.tmp bsbc_hash
+    bin_mod_file $1 $(($2 + 0x60)) 64 bsbc_hash
+
+    #Revoke_mask
+    fw_secver_revoke_mask=`printf "0x%02x%02x" $L0FW_SECVER_REVOKE_MASK_HIGH $L0FW_SECVER_REVOKE_MASK_LOW`
+    hex_byte_str=`u32_to_hex_byte_array $fw_secver_revoke_mask`
+    bin_mod $1 $(($2 + 0x104)) 4 $hex_byte_str > /dev/null
+
+    rm -f bsbc_tmp
+    rm -f bsbc_hash.tmp
+    rm -f bsbc_hash
+}
+
+function bsbc_aes_gcm_256_decrypt_info_fill()
+{
+    FIRMWARE_NAME=$3
+    #Pbkdf2 iteration count
+    PBKDF_ITER=10000
+    #IRK1 content, Pbkdf2 input password
+    password=""
+    #Pbkdf2 salt
+    aes_gcm_256_salt=""
+    #Pbkdf2 sh256 der 32 bytes key
+    key_id=a0eeon-1357H-1AES2ef-d8d-3000sym
+
+    #EncryptFlag
+    hex_byte_str=`u32_to_hex_byte_array $((0x5aa55aa5))`
+    bin_mod $1 $(($2 + 0)) 4 $hex_byte_str
+
+    #EncryptAlg
+    hex_byte_str=`u32_to_hex_byte_array $((0x02))`
+    bin_mod $1 $(($2 + 4)) 4 $hex_byte_str
+
+    #Reserved
+    hex_byte_str=`u32_to_hex_byte_array 0`
+    bin_mod $1 $(($2 + 8)) 4 $hex_byte_str
+
+    #IterationCnt
+    hex_byte_str=`u32_to_hex_byte_array $PBKDF_ITER`
+    bin_mod $1 $(($2 + 12)) 4 $hex_byte_str
+
+    OPEN_SOURCE=$PWD/../../../../open_source
+    tar -zxvf $OPEN_SOURCE/gmssl.tar.gz
+
+    if [ -z "$iv" ]; then
+        iv=$(./gmssl/bin/gmssl rand -hex -outlen 12)
+        aad=$(./gmssl/bin/gmssl rand -hex -outlen 16)
+    fi
+
+    enc_firmware_path=en_rsa_final_$FIRMWARE_NAME
+    tag_path=tag.bin
+
+    echo -n $iv | xxd -r -p | base64 > base64_iv.txt
+    echo -n $aad | xxd -r -p | base64 > base64_aad.txt
+    base64 $FIRMWARE_NAME -w 0 > base64_firmware.txt
+
+    set +x
+    response=$(
+        #在该位置做文件的加密，但是当前没有做实际的加密动作，加密的参考例子如下：
+        # curl -X POST "http://" \
+        # -F "key_id=$key_id" \
+        # -F "base64_iv=@base64_iv.txt" \
+        # -F "base64_aad=@base64_aad.txt" \
+        # -F "base64_firmware=@base64_firmware.txt"
+    )
+
+    errCode=$(echo "$response" | jq -r '.errCode')
+    set -x
+    if [ "$errCode" -ne 0 ]; then
+        errMsg=$(echo "$response" | jq -r '.errMsg')
+        echo "Error $errCode occurred: $errMsg"
+        exit 1
+    fi
+    set +x
+    base64_enc_firmware=$(echo "$response" | jq -r '.base64_enc_firmware')
+    base64_tag=$(echo "$response" | jq -r '.base64_tag')
+    echo -n "$base64_enc_firmware" > base64_msg.txt
+    echo -n "$base64_tag" > base64_tag.txt
+    set -x
+    base64 -d base64_msg.txt > "$enc_firmware_path"
+    base64 -d base64_tag.txt > "$tag_path"
+
+    #DeriveSalt
+    echo $aes_gcm_256_salt > aes_salt_file.tmp
+    hex2bin aes_salt_file.tmp aes_salt_file
+    bin_mod_file $1 $(($2 + 16)) 32 aes_salt_file
+
+    #EncryptIV
+    echo $iv > aes_iv_file.tmp
+    hex2bin aes_iv_file.tmp aes_iv_file
+    bin_mod_file $1 $(($2 + 48)) 12 aes_iv_file
+
+    #EncryptTag
+    bin_mod_file $1 $(($2 + 64)) 16 tag.bin
+
+    #EncryptAAD
+    echo $aad > aes_aad_file.tmp
+    hex2bin aes_aad_file.tmp aes_aad_file
+    bin_mod_file $1 $(($2 + 80)) 16 aes_aad_file
+
+    rm -f aes_salt_file*
+    rm -f aes_iv_file*
+    rm -f aes_aad_file*
+    rm -f base64_*.txt
+}
+
+function bsbc_img_desc_fill_encrypt()
+{
+    bsbc_img_desc_fill $1 $2 $3
+    bsbc_aes_gcm_256_decrypt_info_fill $1 $(($2 + 0xA0)) $3
+}
+
+function bsbc_rsa_aes_img_desc_fill()
+{
+    bin_mod_file $1 $2 384 bsbc_rsa_aes_img_desc.bin
+}
+
+function bsbc_root_pub_key0_rsa_fill()
+{
+    touch bsbc_tmp
+    dd if=host_rsa_rtpubk_4096_C.bin of=bsbc_tmp bs=1 skip=8 count=1032
+    bin_mod_file $1 $2 1024 bsbc_tmp
+    rm -f bsbc_tmp
+}
+
+function bsbc_root_key_table_fill()
+{
+    bsbc_root_key_table_header_fill $1 $2
+    bsbc_root_pub_key0_rsa_fill $1 $(($2 + 128))
+}
+
+function bsbc_sub_key_cert_fill()
+{
+    file_size=`stat -c %s rsacert.cer`
+	bin_mod_file $1 $2 $file_size rsacert.cer
+    fill_size=$((0x800 - $file_size))
+    bin_mod_fill_0xff $1 $(($2 + $file_size)) $fill_size
+}
+
+function bsbc_customer_signature_segmemt_rsa()
+{
+    #fill as same as hw signature segment
+    dd if=$1 of=csm_signature_segmemt bs=1 skip=$2 count=4608
+    bin_mod_file $1 $3 4608 csm_signature_segmemt > /dev/null
+    rm -f csm_signature_segmemt
+}
+
+function bsbc_header_section_rsa()
+{
+    dd if=/dev/zero of=bsbc.bin bs=1 count=9728
+    bsbc_com_header_fill "bsbc.bin"
+    bsbc_root_key_table_fill "bsbc.bin" $((0x80))
+    bsbc_sub_key_cert_fill "bsbc.bin" $((0x880))
+    bsbc_rsa_signature_fill "bsbc.bin" $((0x1080))
+    #TODO:此处重新生成了BSBC的img描述,属于二次生成了,后续需要修改
+    bsbc_img_desc_fill "bsbc.bin" $((0x2480)) "l0fw.bin"
+    bsbc_customer_signature_segmemt_rsa "bsbc.bin" $((0x80)) $((0x1280))
+}
+
+function bsbc_header_section_rsa_aes()
+{
+    dd if=/dev/zero of=bsbc_enc.bin bs=1 count=9728
+    bsbc_com_header_fill "bsbc_enc.bin"
+    bsbc_root_key_table_fill "bsbc_enc.bin" $((0x80))
+    bsbc_sub_key_cert_fill "bsbc_enc.bin" $((0x880))
+    bsbc_rsa_aes_signature_fill "bsbc_enc.bin" $((0x1080))
+    bsbc_rsa_aes_img_desc_fill "bsbc_enc.bin" $((0x2480)) "l0fw.bin"
+    bsbc_customer_signature_segmemt_rsa "bsbc_enc.bin" $((0x80)) $((0x1280))
+}

@@ -12,16 +12,11 @@
 #include <linux/types.h>
 #include <linux/spinlock_types.h>
 #include <linux/io.h>
+#include "comm_knl_api.h"
 #include "hp_sub_csr_addr_define.h"
 #include "hp_subsys.h"
 
 #define HP_SUBSYS_REG_SIZE 0x1000
-
-struct hp_subsys_mgr {
-    atomic_t init_flag;
-    spinlock_t lock;
-    unsigned long virt_base;
-};
 
 static struct hp_subsys_mgr g_hpsubsys_mgr = { 0 };
 
@@ -36,7 +31,7 @@ s32 hp_subsys_init(void)
         return 0;
     }
 
-    g_hpsubsys_mgr.virt_base = (unsigned long)ioremap(HP_SUB_CSR_BASE_ADDR, HP_SUBSYS_REG_SIZE);
+    g_hpsubsys_mgr.virt_base = (unsigned long)(uintptr_t)ioremap(HP_SUB_CSR_BASE_ADDR, HP_SUBSYS_REG_SIZE);
     if (!g_hpsubsys_mgr.virt_base) {
         return -ENOMEM;
     }
@@ -56,7 +51,7 @@ s32 hp_subsys_exit(void)
 {
     if (atomic_read(&g_hpsubsys_mgr.init_flag)) {
         atomic_set(&g_hpsubsys_mgr.init_flag, 0);
-        iounmap((void *)g_hpsubsys_mgr.virt_base);
+        iounmap((void *)(uintptr_t)g_hpsubsys_mgr.virt_base);
     }
 
     return 0;
@@ -72,7 +67,8 @@ s32 hp_subsys_reg_read(u32 reg_offset, u32 *reg_val)
 {
     unsigned long irqflags = 0;
 
-    if (reg_val == NULL) {
+    if (reg_offset >= HP_SUBSYS_REG_SIZE || reg_val == NULL) {
+        LOG(LOG_ERROR, "hp reg read reg_offset(0x%x) or reg_val invalid!", reg_offset);
         return -EINVAL;
     }
 
@@ -81,7 +77,7 @@ s32 hp_subsys_reg_read(u32 reg_offset, u32 *reg_val)
     }
 
     spin_lock_irqsave(&g_hpsubsys_mgr.lock, irqflags);
-    *reg_val = readl((void *)(g_hpsubsys_mgr.virt_base + reg_offset));
+    *reg_val = readl((void *)(uintptr_t)(g_hpsubsys_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_hpsubsys_mgr.lock, irqflags);
 
     return 0;
@@ -98,15 +94,19 @@ s32 hp_subsys_reg_write(u32 reg_offset, u32 reg_val)
 {
     unsigned long irqflags = 0;
 
+    if (reg_offset >= HP_SUBSYS_REG_SIZE) {
+        LOG(LOG_ERROR, "hp reg write reg_offset(0x%x) invalid!", reg_offset);
+        return -ENODEV;
+    }
+
     if (atomic_read(&g_hpsubsys_mgr.init_flag) == 0 || g_hpsubsys_mgr.virt_base == 0) {
         return -ENODEV;
     }
 
     spin_lock_irqsave(&g_hpsubsys_mgr.lock, irqflags);
-    writel(reg_val, (void *)(g_hpsubsys_mgr.virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_hpsubsys_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_hpsubsys_mgr.lock, irqflags);
 
     return 0;
 }
 EXPORT_SYMBOL(hp_subsys_reg_write);
-

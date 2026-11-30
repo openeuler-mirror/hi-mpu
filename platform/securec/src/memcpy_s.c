@@ -230,196 +230,196 @@
         switch (count) { \
             case 64: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 63: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 62: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 61: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 60: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 59: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 58: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 57: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 56: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 55: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 54: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 53: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 52: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 51: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 50: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 49: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 48: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 47: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 46: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 45: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 44: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 43: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 42: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 41: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 40: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 39: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 38: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 37: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 36: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 35: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 34: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 33: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 32: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 31: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 30: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 29: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 28: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 27: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 26: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 25: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 24: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 23: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 22: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 21: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 20: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 19: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 18: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 17: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 16: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 15: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 14: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 13: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 12: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 11: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 10: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 9: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 8: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 7: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 6: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 5: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 4: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 3: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 2: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             case 1: \
                 *(tmpDest_++) = *(tmpSrc_++); \
-                /* fall-through */ /* FALLTHRU */ \
+                FALLTHROUGH; /* fall-through */ /* FALLTHRU */ \
             default: \
                 /* Do nothing */ \
                 break; \
@@ -524,7 +524,6 @@ errno_t memcpy_s(void *dest, size_t destMax, const void *src, size_t count)
 
 #if SECUREC_EXPORT_KERNEL_SYMBOL
 EXPORT_SYMBOL(memcpy_s);
-MODULE_LICENSE ("GPL");
 #endif
 
 #if SECUREC_WITH_PERFORMANCE_ADDONS

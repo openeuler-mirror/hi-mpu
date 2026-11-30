@@ -2,7 +2,7 @@
 /*
  * local_bus user api
  *
- * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2026. All rights reserved.
  */
 #ifndef _LOCAL_BUS_USR_API__H_
 #define _LOCAL_BUS_USR_API__H_
@@ -21,7 +21,8 @@
 typedef enum {
     L_BUS_CS1 = 0,
     L_BUS_CS2 = 1,
-    L_BUS_CS3 = 2
+    L_BUS_CS3 = 2,
+    L_BUS_CS0 = 3
 } l_bus_cs_e;
 
 typedef enum {

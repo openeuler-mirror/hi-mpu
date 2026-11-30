@@ -15,7 +15,7 @@ fi
 
 function mk_sdk()
 {
-    local sdk_file="hi3093sdk.tar.gz"
+    local sdk_file="hi${CHIP_PLATFORM}sdk.tar.gz"
     local securec_file="securec.tar.gz"
     chmod 550 insmod_drv.sh
     chmod 640 Module.symvers

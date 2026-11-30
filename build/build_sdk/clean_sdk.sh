@@ -4,12 +4,14 @@
 set -e
 
 SDK_BUILD_DIR=$(pwd)
-TEMP_SYMVERS_DIR=$SDK_BUILD_DIR/../../tempsymvers
-MODULE_ORDER_LIST='log comm board_cfg timer watchdog sys_info bmcrtc mdio \
-                   gmac gpio hw_lock spi i2c i2c_hi309x ipmb bt kcs sol wdi p80 peci pwm sfccom \
-                   uart_connect uart dboot m3_loader sdio adc usb_core usb ddrc dice djtag edma trng \
-                   efuse norflash_1711 local_bus cpld local_bus_sys m3 pcie_fix pcie_host \
-                   pcie_comm usb_device mctp msg_scm3 vce hisi_can virtual_cdev_veth dfx driver_test'
+MODULE_ORDER_LIST='log comm io_config timer watchdog bmcrtc mdio \
+                   gmac gpio hw_lock spi i2c i2c_hi309x peci pwm sfccom \
+                   uart_connect uart sol dboot sdio adc usb_core usb trng \
+                   local_bus pcie hisi_can devmem \
+                   pfp firmware_loader i2s sata_phy serdes scene_mgmt \
+                   sac_mem hibmc_drm hibmc_drm_lvds \
+                   efuse ddrc dfx i3c ipmb hisport sgpio secfwlog usb_device sys_info jlc cpld superio mctp'
+
 export SDK_ROOT=$SDK_BUILD_DIR/../../src/non_real_time/drivers
 
 for module in $MODULE_ORDER_LIST
@@ -28,6 +30,3 @@ do
         find ./ -name '*.symvers' | xargs rm -rf
     fi
 done
-if [ -d "$TEMP_SYMVERS_DIR" ]; then
-    rm -rf $TEMP_SYMVERS_DIR
-fi

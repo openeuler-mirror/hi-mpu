@@ -15,21 +15,6 @@
 #include "comm_knl_api.h"
 #include "timer_core.h"
 
-struct hisi_timer_mgr {
-    s32 init_flag[HISI_TIMER_MAX_NUM];
-    struct hisi_timer hitimer[HISI_TIMER_MAX_NUM];
-    s32 chrdev_registered;
-    cdev_st timer_dev;
-};
-
-struct hisi_timer_of_cfg {
-    u32 timer_id;
-    s32 v_irq;
-    phys_addr_t phys_base;
-    unsigned long phys_size;
-    u32 clk_sel;
-};
-
 static struct hisi_timer_mgr g_hitimer_mgr;
 
 static s32 hisi_timer_mgr_init(u32 timer_id)
@@ -37,14 +22,13 @@ static s32 hisi_timer_mgr_init(u32 timer_id)
     struct hisi_timer *hitimer = NULL;
 
     if (timer_id >= HISI_TIMER_MAX_NUM) {
+        LOG(LOG_ERROR, "timer_id(%u) is invalid.", timer_id);
         return -EINVAL;
     }
 
     hitimer = &g_hitimer_mgr.hitimer[timer_id];
     g_hitimer_mgr.init_flag[timer_id] = 1;
-    hitimer_init(hitimer, timer_id);
-
-    return 0;
+    return hitimer_init(hitimer, timer_id);
 }
 
 static void hisi_timer_mgr_deinit(u32 timer_id)
@@ -60,211 +44,192 @@ static void hisi_timer_mgr_deinit(u32 timer_id)
     hitimer_deinit(hitimer);
 }
 
-/*
- * A timer cannot be applied for multiple times.
- */
-struct hisi_timer *hitimer_request(u32 timer_id, const char *module_name, void *priv_data)
+struct hisi_timer *hitimer_request(u32 timer_id, const char *module_name)
 {
-    s32 ret;
     struct hisi_timer *hitimer = NULL;
+    s32 ret;
 
-    if (timer_id >= HISI_TIMER_MAX_NUM || module_name == NULL) {
-        LOG(LOG_ERROR, "inval parameter timer_id(%u) module_name(%p)\n", timer_id, module_name);
+    if (timer_id >= HISI_TIMER_MAX_NUM || !module_name) {
+        LOG(LOG_ERROR, "inval parameter timer_id(%u)", timer_id);
         return NULL;
     }
 
-    if (g_hitimer_mgr.init_flag[timer_id] == 0) {
-        LOG(LOG_ERROR, "g_hitimer_mgr not ready!\n");
+    if (!g_hitimer_mgr.init_flag[timer_id]) {
+        LOG(LOG_ERROR, "g_hitimer_mgr not ready!");
         return NULL;
     }
 
     hitimer = &g_hitimer_mgr.hitimer[timer_id];
     ret = hitimer_reference(hitimer, module_name);
     if (ret) {
-        LOG(LOG_ERROR, "inc ref for hitimer %u error(%d)\n", timer_id, ret);
+        LOG(LOG_ERROR, "inc ref for hitimer %u error(%d)", timer_id, ret);
         return NULL;
     }
-
-    hitimer->ops->set_priv_data(hitimer, priv_data);
 
     return hitimer;
 }
 EXPORT_SYMBOL(hitimer_request);
 
-/*
- * When the timer is not used, this function needs to be called. Otherwise, the timer cannot be used by other modules.
- * The timer can be released only by the requested module.
- */
 void hitimer_release(u32 timer_id, const char *module_name)
 {
-    s32 ret;
     struct hisi_timer *hitimer = NULL;
+    s32 ret;
 
     if (timer_id >= HISI_TIMER_MAX_NUM) {
         return;
     }
 
-    if (g_hitimer_mgr.init_flag[timer_id] == 0) {
+    if (!g_hitimer_mgr.init_flag[timer_id]) {
         /* hitimer mgr is not initialized */
-        LOG(LOG_ERROR, "g_hitimer_mgr not ready!\n");
+        LOG(LOG_ERROR, "timer%u not ready!", timer_id);
         return;
     }
 
     hitimer = &g_hitimer_mgr.hitimer[timer_id];
     ret = hitimer_unreference(hitimer, module_name);
     if (ret) {
-        LOG(LOG_ERROR, "hitimer_unreference for timer%u err(%d)\n", timer_id, ret);
+        LOG(LOG_ERROR, "hitimer_unreference for timer%u err(%d)", timer_id, ret);
         return;
     }
 
     hitimer->ops->unregister_irq_handler(hitimer);
-    hitimer->ops->set_priv_data(hitimer, NULL);
 
     return;
 }
 EXPORT_SYMBOL(hitimer_release);
 
-static s32 hisi_timer_mgr_parse_of_node(struct device_node *np, struct hisi_timer_of_cfg *cfg)
+static s32 hisi_timer_mgr_parse_of_node(struct platform_device *pdev, struct hisi_timer_of_cfg *cfg)
 {
+    u32 timer_id;
     s32 ret;
-    struct resource res;
 
-    ret = of_property_read_u32(np, "ids", &cfg->timer_id);
+    ret = device_property_read_u32(&pdev->dev, "ids", &timer_id);
     if (ret) {
-        LOG(LOG_ERROR, "hisi_timer_parse_of: read timer_id err %d\n", ret);
+        LOG(LOG_ERROR, "read timer_id err %d", ret);
         return ret;
     }
 
-    ret = of_address_to_resource(np, 0, &res);
-    if (ret) {
-        LOG(LOG_ERROR, "hisi_timer_parse_of: read phys_base err %d\n", ret);
-        return ret;
-    }
-
-    cfg->phys_base = res.start;
-    cfg->phys_size = resource_size(&res);
-
-    ret = of_property_read_u32(np, "clock-sel", &cfg->clk_sel);
-    if (ret) {
-        LOG(LOG_ERROR, "hisi_timer_parse_of: read clock_select err %d\n", ret);
-        return ret;
-    }
-
-    cfg->v_irq = irq_of_parse_and_map(np, 0);
-    if (cfg->v_irq == 0) {
-        LOG(LOG_ERROR, "hisi_timer_parse_of: map hw_irq err\n");
+    if (timer_id >= HISI_TIMER_MAX_NUM) {
+        LOG(LOG_ERROR, "invalid hitimer id(%u).", timer_id);
         return -EINVAL;
     }
+
+    cfg->virt_base = devm_platform_ioremap_resource(pdev, 0);
+    if (IS_ERR(cfg->virt_base)) {
+        LOG(LOG_ERROR, "fail to remap timer(%u)'s virt address.", timer_id);
+        return PTR_ERR(cfg->virt_base);
+    }
+
+    ret = device_property_read_u32(&pdev->dev, "clock-sel", &cfg->clk_sel);
+    if (ret) {
+        LOG(LOG_ERROR, "read clock_select err %d", ret);
+        return ret;
+    }
+
+    cfg->v_irq = platform_get_irq(pdev, 0);
+    if (cfg->v_irq < 0) {
+        LOG(LOG_ERROR, "map hw_irq err");
+        return -EINVAL;
+    }
+
+    cfg->timer_id = timer_id;
 
     return 0;
 }
 
-const struct file_operations g_timer_test_ops = {
+static const struct file_operations g_timer_test_ops = {
     .owner = THIS_MODULE,
 };
 
 static s32 hisi_timer_of_probe(struct platform_device *pdev)
 {
-    s32 ret;
     struct hisi_timer_of_cfg cfg = {0};
     struct hisi_timer *hitimer = NULL;
+    s32 ret;
 
-    ret = hisi_timer_mgr_parse_of_node(pdev->dev.of_node, &cfg);
+    ret = hisi_timer_mgr_parse_of_node(pdev, &cfg);
     if (ret) {
-        LOG(LOG_ERROR, "hisi_timer_mgr_parse_of err(%d)\n", ret);
+        LOG(LOG_ERROR, "hisi_timer_mgr_parse_of err(%d)", ret);
         return -ENODEV;
     }
 
     if (cfg.timer_id >= HISI_TIMER_MAX_NUM) {
-        LOG(LOG_ERROR, "timer_id %u from DTS is wrong(%d)\n", cfg.timer_id, ret);
+        LOG(LOG_ERROR, "timer_id %u from DTS is wrong", cfg.timer_id);
         return -EINVAL;
-    }
-
-    if (!g_hitimer_mgr.chrdev_registered) {
-        ret = comm_init_dev(&g_hitimer_mgr.timer_dev, &g_timer_test_ops, "hitimer");
-        if (ret) {
-            LOG(LOG_ERROR, "Create timer test char dev failed %d\n", ret);
-            return ret;
-        }
-
-        g_hitimer_mgr.chrdev_registered = 1;
     }
 
     hitimer = &g_hitimer_mgr.hitimer[cfg.timer_id];
     ret = hisi_timer_mgr_init(cfg.timer_id);
     if (ret) {
-        LOG(LOG_ERROR, "hisi_timer_mgr_init of timer %u err %d\n", cfg.timer_id, ret);
-        goto err_free_chrdev;
+        LOG(LOG_ERROR, "hisi_timer_mgr_init of timer %u err %d", cfg.timer_id, ret);
+        return ret;
     }
 
-    ret = hitimer_setup_device(hitimer, cfg.v_irq,
-                               cfg.phys_base, cfg.phys_size, cfg.clk_sel);
+    ret = hitimer_setup_device(pdev, hitimer, &cfg);
     if (ret) {
+        LOG(LOG_ERROR, "setup hitimer %u failed %d", hitimer->id, ret);
         goto err_mgr_deinit;
     }
 
-    return ret;
+    LOG(LOG_PRINT, "timer(%u) probe success!", hitimer->id);
+
+    return 0;
 
 err_mgr_deinit:
     hisi_timer_mgr_deinit(cfg.timer_id);
-err_free_chrdev:
-    if (g_hitimer_mgr.chrdev_registered) {
-        g_hitimer_mgr.chrdev_registered = 0;
-        comm_cleanup_dev(&g_hitimer_mgr.timer_dev);
-    }
+
     return ret;
 }
 
 static s32 hisi_timer_of_remove(struct platform_device *pdev)
 {
-    s32 i;
-    s32 is_held;
-    s8 held_module[MODULE_NAME_LEN];
-    s8 *module_name = NULL;
-    s32 timer_held_mark = 0;
+    char held_module[MODULE_NAME_LEN] = {0};
+    struct hisi_timer *hitimer = NULL;
+    bool is_held = 0;
+    u32 timer_id;
+    s32 ret;
 
-    for (i = 0; i < HISI_TIMER_MAX_NUM; i++) {
-        is_held = 0;
-        module_name = held_module;
-
-        (void)hitimer_query_reference(&g_hitimer_mgr.hitimer[i], &is_held, module_name, MODULE_NAME_LEN);
-        if (is_held) {
-            timer_held_mark |= (1UL << i);
-            LOG(LOG_ERROR, "hitimer %d is referenced by module %s\n", i, module_name);
-        }
+    ret = device_property_read_u32(&pdev->dev, "ids", &timer_id);
+    if (ret) {
+        LOG(LOG_ERROR, "read timer_id err %d", ret);
+        return ret;
     }
 
-    if (timer_held_mark) {
-        /*
-         * Actually this check is not neccesary,
-         * 'cause if any other module are using this module, rmmod won't succeed
-         * Here we keep it so we can detect the scenario that other module removed without calling hitimer_release()
-         */
-        LOG(LOG_ERROR, "hisi_timer_remove: cannot remove module since other module(s) has reference(s)\n");
+    if (timer_id >= HISI_TIMER_MAX_NUM) {
+        LOG(LOG_ERROR, "invalid hitimer id(%u).", timer_id);
+        return -EINVAL;
+    }
+
+    hitimer = &g_hitimer_mgr.hitimer[timer_id];
+    spin_lock(&hitimer->lock);
+    ret = hitimer_query_reference(hitimer, &is_held, held_module, MODULE_NAME_LEN);
+    if (ret) {
+        LOG(LOG_WARN, "query timer%u reference module failed(ret=%d) ", timer_id, ret);
+    }
+    if (is_held) {
+        LOG(LOG_ERROR, "timer%u was referenced by module(name=%s).", timer_id, held_module);
+        spin_unlock(&hitimer->lock);
         return -EBUSY;
     }
+    /* avoid other modules to reference the timer while removing */
+    hitimer->held = 1;
+    spin_unlock(&hitimer->lock);
 
-    /*
-     * Note: consider race condition(CPU0 is calling rmmod, CPU1 is calling hitimer_request)
-     *       since CPU1 is referencing hitimer.ko, rmmod cannot succeed, so we don't care for now
-     */
-    for (i = 0; i < HISI_TIMER_MAX_NUM; i++) {
-        (void)hitimer_close_device(&g_hitimer_mgr.hitimer[i]);
-        hisi_timer_mgr_deinit(i);
+    /* close device failed just go on */
+    ret = hitimer_close_device(hitimer);
+    if (ret) {
+        LOG(LOG_WARN, "closed timer%u device failed(ret=%d), try to go on!", timer_id, ret);
     }
 
-    /* Release chrdev */
-    if (g_hitimer_mgr.chrdev_registered) {
-        g_hitimer_mgr.chrdev_registered = 0;
-        comm_cleanup_dev(&g_hitimer_mgr.timer_dev);
-    }
+    hisi_timer_mgr_deinit(timer_id);
 
-    return 0;
+    LOG(LOG_PRINT, "timer(%u) remove success!", timer_id);
+
+    return ret;
 }
 
 static const struct of_device_id g_hisi_timer_of_match[] = {
-    { .compatible = "hisilicon,hisi-timer" },
-    {}
+    { .compatible = "hisilicon,hisi-timer" }, {}
 };
 
 static struct platform_driver g_hisilicon_timer_driver = {

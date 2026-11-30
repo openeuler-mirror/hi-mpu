@@ -8,6 +8,16 @@
 #ifndef __SYSCTRL_H__
 #define __SYSCTRL_H__
 
+#include "../../include/hw_lock_memmap.h"
+
+#define SYS_RST_LOCK_ID       (HARD_LOCK_ID_6)
+
+typedef struct sysctrl_mgr {
+    atomic_t init_flag;
+    spinlock_t lock;
+    unsigned long virt_base;
+} sysctrl_mgr_s;
+
 extern s32 sysctrl_init(void);
 extern s32 sysctrl_exit(void);
 /*

@@ -1,0 +1,12 @@
+description: Synopsys Designware MCS Controller node
+
+compatible : "mcs_openamp"
+
+include: base.yaml
+
+bus: mcs_openamp
+
+properties:
+  domain:
+    type: array
+    required: true

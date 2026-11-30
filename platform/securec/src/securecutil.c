@@ -45,7 +45,7 @@ int mbtowc(wchar_t *pwc, const char *s, size_t n)
 /* The V100R001C01 version num is 0x5 (High 8 bits) */
 #define SECUREC_C_VERSION     0x500U
 #define SECUREC_SPC_VERSION   0xbU
-#define SECUREC_VERSION_STR   "Huawei Secure C V100R001C01SPC012B002"
+#define SECUREC_VERSION_STR   "Huawei Secure C V100R001C01SPC017B001"
 
 /*
  * Get version string and version number.

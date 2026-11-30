@@ -105,6 +105,11 @@ s32 m_hp_reset(u32 reg_offset, u32 mask)
     u32 reg_addr;
     u32 reg_value;
 
+    if (reg_offset < HP_SUB_CSR_HP_SRST_REQ1_OFFSET_ADDR || reg_offset > HP_SUBSYS_REG_SIZE) {
+        LOG(LOG_ERROR, "hp srst reg offset(0x%x) invalid!", reg_offset);
+        return -EINVAL;
+    }
+
     ret = down_interruptible(&g_hp_reset_access_sem);
     if (ret) {
         LOG(LOG_ERROR, "down_interruptible g_hp_reset_access_sem err(%d).", ret);
@@ -163,6 +168,11 @@ s32 m_reset_handle_atomic(u32 reg_offset, u32 mask)
 }
 EXPORT_SYMBOL(m_reset_handle_atomic);
 
+static u32 is_invalid_reset_reg_offset(u32 reg_offset)
+{
+    return (reg_offset - RESET_REG_MIN_OFFSET) % (sizeof(u32) * RESET_REG_GROUP_NUM) != 0;
+}
+
 /**
  * @brief: Module reset function, performs reset on the specified module.
  * @param: reg_offser: regsister offser.
@@ -177,12 +187,12 @@ s32 m_reset_handle(u32 reg_offset, u32 mask)
     /* validity check */
     if ((reg_offset < RESET_REG_MIN_OFFSET)
         || (reg_offset > RESET_REG_MAX_OFFSET)
-        || ((reg_offset % (sizeof(u32))) != 0)) {
+        || is_invalid_reset_reg_offset(reg_offset)) {
         LOG(LOG_ERROR, "err reg_offset:%x", reg_offset);
         return -EINVAL;
     }
 
-    reg_index = (reg_offset - RESET_REG_MIN_OFFSET) / sizeof(u32);
+    reg_index = (reg_offset - RESET_REG_MIN_OFFSET) / (sizeof(u32) * RESET_REG_GROUP_NUM);
     ret = down_interruptible(&g_reset_access_sem[reg_index]);
     if (ret) {
         LOG(LOG_ERROR, "down_interruptible err, reg_index:0x%x", reg_index);

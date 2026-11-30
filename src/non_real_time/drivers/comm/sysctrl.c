@@ -13,17 +13,13 @@
 #include <linux/spinlock_types.h>
 #include <linux/io.h>
 #include "sysctrl_csr_addr_define.h"
+#include "comm_knl_api.h"
+#include "hw_lock.h"
 #include "sysctrl.h"
 
 #define SYSCTRL_CSR_REG_SIZE 0x1000
 
-struct _sysctrl_mgr {
-    atomic_t init_flag;
-    spinlock_t lock;
-    unsigned long virt_base;
-};
-
-static struct _sysctrl_mgr g_sysctrl_mgr;
+static struct sysctrl_mgr g_sysctrl_mgr = { 0 };
 
 /* sysctrl_init/exit should not be exposed to other modules */
 /**
@@ -37,7 +33,7 @@ s32 sysctrl_init(void)
         return 0;
     }
 
-    g_sysctrl_mgr.virt_base = (unsigned long)ioremap(SYSCTRL_CSR_BASE_ADDR, SYSCTRL_CSR_REG_SIZE);
+    g_sysctrl_mgr.virt_base = (unsigned long)(uintptr_t)ioremap(SYSCTRL_CSR_BASE_ADDR, SYSCTRL_CSR_REG_SIZE);
     if (!g_sysctrl_mgr.virt_base) {
         return -ENOMEM;
     }
@@ -45,7 +41,7 @@ s32 sysctrl_init(void)
     spin_lock_init(&g_sysctrl_mgr.lock);
     atomic_set(&g_sysctrl_mgr.init_flag, 1);
 
-    return 0;
+    return hw_lock_init();
 }
 
 /**
@@ -57,10 +53,10 @@ s32 sysctrl_exit(void)
 {
     if (atomic_read(&g_sysctrl_mgr.init_flag)) {
         atomic_set(&g_sysctrl_mgr.init_flag, 0);
-        iounmap((void *)g_sysctrl_mgr.virt_base);
+        iounmap((void *)(uintptr_t)g_sysctrl_mgr.virt_base);
     }
 
-    return 0;
+    return hw_lock_remove();
 }
 
 /**
@@ -73,7 +69,8 @@ s32 sysctrl_reg_read(u32 reg_offset, u32 *reg_val)
 {
     unsigned long irqflags = 0;
 
-    if (reg_val == NULL) {
+    if (reg_offset >= SYSCTRL_CSR_REG_SIZE || reg_val == NULL) {
+        LOG(LOG_ERROR, "sysctrl reg read reg_offset(0x%x) or reg_val invalid!", reg_offset);
         return -EINVAL;
     }
 
@@ -82,7 +79,7 @@ s32 sysctrl_reg_read(u32 reg_offset, u32 *reg_val)
     }
 
     spin_lock_irqsave(&g_sysctrl_mgr.lock, irqflags);
-    *reg_val = readl((void *)(g_sysctrl_mgr.virt_base + reg_offset));
+    *reg_val = readl((void *)(uintptr_t)(g_sysctrl_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_sysctrl_mgr.lock, irqflags);
 
     return 0;
@@ -104,7 +101,7 @@ s32 sysctrl_reg_write(u32 reg_offset, u32 reg_val)
     }
 
     spin_lock_irqsave(&g_sysctrl_mgr.lock, irqflags);
-    writel(reg_val, (void *)(g_sysctrl_mgr.virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_sysctrl_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_sysctrl_mgr.lock, irqflags);
 
     return 0;
@@ -132,10 +129,10 @@ s32 sysctrl_reg_read_write(u32 reg_offset, u32 reg_mask, u32 val)
     }
 
     spin_lock_irqsave(&g_sysctrl_mgr.lock, irqflags);
-    reg_val = readl((void *)(g_sysctrl_mgr.virt_base + reg_offset));
+    reg_val = readl((void *)(uintptr_t)(g_sysctrl_mgr.virt_base + reg_offset));
     reg_val &= ~reg_mask;
     reg_val |= (val & reg_mask);
-    writel(reg_val, (void *)(g_sysctrl_mgr.virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_sysctrl_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_sysctrl_mgr.lock, irqflags);
 
     return 0;
@@ -163,14 +160,14 @@ s32 sysctrl_reg_set_bits(u32 reg_offset, u32 reg_mask, u32 set_bit)
     }
 
     spin_lock_irqsave(&g_sysctrl_mgr.lock, irqflags);
-    reg_val = readl((void *)(g_sysctrl_mgr.virt_base + reg_offset));
+    reg_val = readl((void *)(uintptr_t)(g_sysctrl_mgr.virt_base + reg_offset));
     reg_val &= ~reg_mask;
 
     if (set_bit) {
         reg_val |= reg_mask;
     }
 
-    writel(reg_val, (void *)(g_sysctrl_mgr.virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_sysctrl_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_sysctrl_mgr.lock, irqflags);
 
     return 0;

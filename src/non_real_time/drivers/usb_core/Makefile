@@ -24,15 +24,15 @@ else
 udc-core-y := $(UDC_DIR)/core.o $(UDC_DIR)/trace.o
 endif
 
+MODULE_MAKE := $(shell pwd)
+
 all:
 	cp -rf $(USB_UDC_DIR_PATH) .
 ifeq (${KERNEL_VERSION_MAIN},${KERNEL_VERSION_5_10})
 	cp $(UDC_DIR)/trace.h ${KERNEL_PATH}/include/trace
 endif
-	make -j${COMPILE_PROCESS_NUM} -C $(KERNEL_PATH)  M="usb_core" modules
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} modules -j${COMPILE_PROCESS_NUM}
 
 clean: $(dirs)
-	rm -f *.o *~ core .depend .*.cmd *.ko *.mod.c
-	rm -f Module.markers Module.symvers modules.order
-	rm -rf .tmp_versions Modules.symvers
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} clean
 	rm -rf $(UDC_DIR)

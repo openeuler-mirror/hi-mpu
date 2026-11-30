@@ -7,10 +7,16 @@ OUTPUTDIR=$PROJECT_PATH/build/output
 set -e
 
 BLOCKSIZE=1024
-UBOOT_CNT=440
-ATF_CNT=64
+ATF_CNT=60
 UBOOT_BIN=u-boot.bin
 ATF_BIN=bl31.bin
+if [ "$CHIP_PLATFORM" == "3093" ]; then
+    UBOOT_CNT=440
+elif [ "$1" == "secboot" ];then
+    UBOOT_CNT=436
+else
+    UBOOT_CNT=540
+fi
 
 function append_atf()
 {
@@ -25,16 +31,20 @@ function append_atf()
     echo "atf: bs=$BLOCKSIZE, cnt=$ATF_CNT, seek=$UBOOT_CNT"
     dd if=$ATF_BIN of=$UBOOT_BIN bs=$BLOCKSIZE count=$ATF_CNT seek=$UBOOT_CNT
 
+    if [ "$1" == "secboot" ]; then
+        cp $UBOOT_BIN $PROJECT_PATH/build/output/hiboot.bin
+    fi
+
 }
 
 function packet()
 {
 	local uboot_file="uboot.tar.gz"
-	
+
 	tar -czvf ${uboot_file} u-boot* System.map bl31* --format=gnu
 }
 
 printf "\r\n\r\n\r\n################################### Begin to packet###################################\r\n"
-append_atf
+append_atf $1
 packet
 printf "\r\n\r\n\r\n################################### Finish to packet###################################\r\n"

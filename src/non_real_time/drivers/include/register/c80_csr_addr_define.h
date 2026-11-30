@@ -6,8 +6,9 @@
 #ifndef __C80_CSR_ADDR_DEFINE_H__
 #define __C80_CSR_ADDR_DEFINE_H__
 
-#define C80_CSR_LPC_BASE_ADDR                0x8721000
-#define C80_CSR_ESPI_BASE_ADDR               0x8731000
+#define C80_CSR_LPC_BASE_ADDR                ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x18100000 : 0x8721000)
+#define C80_CSR_ESPI_BASE_ADDR               ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x18180000 : 0x8731000)
+#define C80_CSR_ESPI1_BASE_ADDR              0x181C0000
 #define C80_CSR_DAT_OFFSET_ADDR              0x0
 #define C80_CSR_SIOC_OFFSET_ADDR             0x4
 #define C80_CSR_DAT_PRE_OFFSET_ADDR          0x80

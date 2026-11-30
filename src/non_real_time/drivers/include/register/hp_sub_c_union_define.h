@@ -631,11 +631,22 @@ typedef union {
         unsigned int    m1_addr_remap_mode    : 2; /* [13..12]  */
         unsigned int    m1_haddr_hi           : 2; /* [15..14]  */
         unsigned int    reserved_0            : 16; /* [31..16]  */
-    } bits;
+    } bits_1711;
+
+    struct {
+        unsigned int    m0_haddr_offset       : 6; /* [5..0]  */
+        unsigned int    m0_addr_remap_mode    : 2; /* [7..6]  */
+        unsigned int    m0_haddr_hi           : 2; /* [9..8]  */
+        unsigned int    m1_haddr_offset       : 6; /* [15..10]  */
+        unsigned int    m1_addr_remap_mode    : 2; /* [17..16]  */
+        unsigned int    m1_haddr_hi           : 2; /* [19..18]  */
+        unsigned int    reserved_0            : 12; /* [31..20]  */
+    } bits_1712;
 
     /* Define an unsigned member */
     unsigned int    val;
 } u_hp_mac_haddr_extend;
+
 
 /* Define the union u_hp_speed_mon_cfg */
 typedef union {
@@ -842,6 +853,42 @@ typedef union {
     /* Define an unsigned member */
     unsigned int    val;
 } u_gmac_phy1_sts;
+
+/* Define the union u_hp_as1x2_ctrl */
+typedef union {
+    /* Define the struct bits */
+    struct {
+        unsigned int    a1x2_ckg_en             : 1; /* [0]  */
+        unsigned int    a1x2_slv_sec            : 2; /* [2..1]  */
+        unsigned int    a1x2_dlock_and_dbg_clr  : 1; /* [3]  */
+        unsigned int    a1x2_hiaxi_idle         : 1; /* [4]  */
+        unsigned int    a1x2_dlock_slv          : 4; /* [8..5]  */
+        unsigned int    a1x2_dlock_mst          : 2; /* [10..9]  */
+        unsigned int    a1x2_dbg_aw_err         : 4; /* [14..11]  */
+        unsigned int    a1x2_dbg_ar_err         : 4; /* [18..15]  */
+    } bits;
+
+    /* Define an unsigned member */
+    unsigned int    val;
+} u_hp_as1x2_ctrl;
+
+/* Define the union u_hp_as3x1_ctrl */
+typedef union {
+    /* Define the struct bits */
+    struct {
+        unsigned int    a3x1_ckg_en             : 1; /* [0]  */
+        unsigned int    a3x1_slv_sec            : 1; /* [1]  */
+        unsigned int    a3x1_dlock_and_dbg_clr  : 1; /* [2]  */
+        unsigned int    a3x1_hiaxi_idle         : 1; /* [3]  */
+        unsigned int    a3x1_dlock_slv          : 2; /* [5..4]  */
+        unsigned int    a3x1_dlock_mst          : 6; /* [11..6]  */
+        unsigned int    a3x1_dbg_aw_err         : 4; /* [15..12]  */
+        unsigned int    a3x1_dbg_ar_err         : 4; /* [19..16]  */
+    } bits;
+
+    /* Define an unsigned member */
+    unsigned int    val;
+} u_hp_as3x1_ctrl;
 
 /* Define the union u_hp_gmac_mem_ecc_req */
 typedef union {

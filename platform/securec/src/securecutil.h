@@ -553,6 +553,16 @@ typedef struct {
 #define SECUREC_ERROR_BUFFER_OVERLAP(msg)
 #endif
 
+#if defined(__clang__)
+#ifndef fallthrough
+#define FALLTHROUGH __attribute__((fallthrough))
+#else
+#define FALLTHROUGH fallthrough
+#endif
+#else
+#define FALLTHROUGH
+#endif /* __clang__ */
+
 #ifdef __cplusplus
 extern "C" {
 #endif

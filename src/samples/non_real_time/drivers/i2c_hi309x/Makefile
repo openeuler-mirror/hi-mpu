@@ -1,25 +1,22 @@
-# This Makefile is a sample file, do not use in product.
-AS		= $(CROSS_COMPILE)as
-LD		= $(CROSS_COMPILE)ld
-CC		= $(CROSS_COMPILE)gcc
-CPP		= $(CC) -E
-AR		= $(CROSS_COMPILE)ar
-NM		= $(CROSS_COMPILE)nm
+CC = aarch64-openeuler-linux-gcc
 
-STRIP		= $(CROSS_COMPILE)strip
-OBJCOPY		= $(CROSS_COMPILE)objcopy
-OBJDUMP		= $(CROSS_COMPILE)objdump
+CFLAGS = -I./include
+LDFLAGS = -L./lib
+LDLIBS = -lsecurec
 
-SOURCE  := $(wildcard *.c)
-OBJS    := $(patsubst %.c,%.o,$(SOURCE))
+DEPENDENT_LIB_DIR := ../../../../../platform/securec/src
 
-TARGET_NAME := sample_i2c_hi309x
+TARGET_NAME = sample_i2c_hi309x
 
-$(TARGET_NAME):$(OBJS)
-	$(CC) -o $@ $^
+$(TARGET_NAME): sample_i2c_hi309x.c
+	@if [ ! -f "$(DEPENDENT_LIB_DIR)/../lib/libsecurec.so" ]; then \
+		make CC=${CC} -C $(DEPENDENT_LIB_DIR); \
+	fi
+	cp -r $(DEPENDENT_LIB_DIR)/../lib .; \
+	cp -r $(DEPENDENT_LIB_DIR)/../include .; \
+	${CC} ${CFLAGS} -o $@ $^ ${LDFLAGS} ${LDLIBS}
 
-%.o : %.c
-	$(CC) -c -o $@ $<
+all: $(TARGET_NAME)
 
 clean:
-	rm -rf *.o
+	rm -rf ${TARGET_NAME}

@@ -1,0 +1,23 @@
+if grep -q "run_flash_mode=1" /proc/cmdline; then
+    echo "[INFO] Flashing mode triggered via GRUB cmdline."
+
+    chmod +x /dhcp_curl.sh
+
+    echo "[INFO] Requesting bootfile via udhcpc..."
+    ifconfig eth1 up
+    udhcpc -i eth1 -x 77:69505845 -n -q -s /dhcp_curl.sh -O 67
+
+    sleep 1
+    if [ -f "/flash_script.sh" ]; then
+        echo "[INFO] Executing the downloaded flash script..."
+        /flash_script.sh
+
+        echo "[INFO] Flashing routine finished. Rebooting system..."
+        sleep 3
+        reboot -f
+    else
+        echo "[ERROR] Flash script not found. Network pull failed."
+    fi
+fi
+
+echo "[INFO] Normal boot continuing..."

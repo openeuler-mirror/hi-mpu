@@ -2,13 +2,14 @@
 /*
  * wdi user api
  *
- * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2026. All rights reserved.
  */
 
 #ifndef _WDI_USR_API_H_
 #define _WDI_USR_API_H_
 
 #define WDI_DEV_NAME    "/dev/wdi"
+#define ESPI1_WDI_DEV_NAME  "/dev/espi1_wdi"
 #define WDI_IOC_MAGIC   'w'
 #define WDI_CMD_IRQ     _IOWR(WDI_IOC_MAGIC, 0, wdi_config_s)
 #define WDI_IOC_MAXNR   1

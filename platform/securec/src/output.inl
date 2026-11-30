@@ -878,7 +878,7 @@ SECUREC_INLINE int SecDecodeSize(SecChar ch, SecFormatAttr *attr, const SecChar 
             }
             break;
 #ifdef SECUREC_COMPATIBLE_LINUX_FORMAT
-        case SECUREC_CHAR('z'): /* fall-through */ /* FALLTHRU */
+        case SECUREC_CHAR('z'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
         case SECUREC_CHAR('Z'):
             attr->flags |= SECUREC_FLAG_SIZE;
             break;
@@ -889,7 +889,7 @@ SECUREC_INLINE int SecDecodeSize(SecChar ch, SecFormatAttr *attr, const SecChar 
         case SECUREC_CHAR('t'):
             attr->flags |= SECUREC_FLAG_PTRDIFF;
             break;
-        case SECUREC_CHAR('q'): /* fall-through */ /* FALLTHRU */
+        case SECUREC_CHAR('q'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
         case SECUREC_CHAR('L'):
             attr->flags |= (SECUREC_FLAG_LONGLONG | SECUREC_FLAG_LONG_DOUBLE);
             break;
@@ -1194,7 +1194,7 @@ SECUREC_INLINE void SecUpdateXpxFlags(SecFormatAttr *attr, SecChar ch)
         case SECUREC_CHAR('X'): /* fall-through */ /* FALLTHRU */
             /* Unsigned upper hex output */
             attr->digits = g_itoaUpperDigits;
-            /* fall-through */ /* FALLTHRU */
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */
         default:
             /* For %#x or %#X */
             if ((attr->flags & SECUREC_FLAG_ALTERNATE) != 0) {
@@ -1215,7 +1215,7 @@ SECUREC_INLINE void SecUpdateOudiFlags(SecFormatAttr *attr, SecChar ch)
         case SECUREC_CHAR('d'): /* fall-through */ /* FALLTHRU */
             /* For signed decimal output */
             attr->flags |= SECUREC_FLAG_SIGNED;
-            /* fall-through */ /* FALLTHRU */
+            FALLTHROUGH; /* fall-through */ /* FALLTHRU */
         case SECUREC_CHAR('u'):
             attr->radix = SECUREC_RADIX_DECIMAL;
             attr->digits = g_itoaLowerDigits;
@@ -1548,7 +1548,8 @@ SECUREC_INLINE int SecOutput(SecPrintfStream *stream, const SecChar *cFormat, va
                 switch (ch) {
                     case SECUREC_CHAR('C'): /* Wide char */
                         SecUpdateWcharFlags(&formatAttr);
-                        /* fall-through */ /* FALLTHRU */
+                        FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                        
                     case SECUREC_CHAR('c'): {
                         unsigned int cValue = (unsigned int)va_arg(argList, int);
                         SecDecodeTypeC(&formatAttr, cValue);
@@ -1556,17 +1557,18 @@ SECUREC_INLINE int SecOutput(SecPrintfStream *stream, const SecChar *cFormat, va
                     }
                     case SECUREC_CHAR('S'):    /* Wide char string */
                         SecUpdateWstringFlags(&formatAttr);
-                        /* fall-through */ /* FALLTHRU */
+                        FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                        
                     case SECUREC_CHAR('s'): {
                         char *argPtr = (char *)va_arg(argList, char *);
                         SecDecodeTypeS(&formatAttr, argPtr);
                         break;
                     }
-                    case SECUREC_CHAR('G'): /* fall-through */ /* FALLTHRU */
-                    case SECUREC_CHAR('g'): /* fall-through */ /* FALLTHRU */
-                    case SECUREC_CHAR('E'): /* fall-through */ /* FALLTHRU */
-                    case SECUREC_CHAR('F'): /* fall-through */ /* FALLTHRU */
-                    case SECUREC_CHAR('e'): /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('G'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('g'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('E'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('F'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('e'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
                     case SECUREC_CHAR('f'): {
 #if SECUREC_ENABLE_SPRINTF_FLOAT
                         /* Add following code to call system sprintf API for float number */
@@ -1599,14 +1601,14 @@ SECUREC_INLINE int SecOutput(SecPrintfStream *stream, const SecChar *cFormat, va
                         return -1;
 #endif
                     }
-                    case SECUREC_CHAR('X'): /* fall-through */ /* FALLTHRU */
-                    case SECUREC_CHAR('p'): /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('X'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('p'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
                     case SECUREC_CHAR('x'): /* fall-through */ /* FALLTHRU */
                         SecUpdateXpxFlags(&formatAttr, ch);
-                        /* fall-through */ /* FALLTHRU */
-                    case SECUREC_CHAR('i'): /* fall-through */ /* FALLTHRU */
-                    case SECUREC_CHAR('d'): /* fall-through */ /* FALLTHRU */
-                    case SECUREC_CHAR('u'): /* fall-through */ /* FALLTHRU */
+                        FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('i'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('d'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
+                    case SECUREC_CHAR('u'): FALLTHROUGH; /* fall-through */ /* FALLTHRU */
                     case SECUREC_CHAR('o'): {
                         SecInt64 num64;
                         SecUpdateOudiFlags(&formatAttr, ch);
@@ -1659,7 +1661,7 @@ SECUREC_INLINE int SecOutput(SecPrintfStream *stream, const SecChar *cFormat, va
                     SecWriteRightPadding(stream, &formatAttr, &charsOut);
                 }
                 break;
-            case STAT_INVALID: /* fall-through */ /* FALLTHRU */
+            case STAT_INVALID: FALLTHROUGH; /* fall-through */ /* FALLTHRU */
             default:
                 return -1;  /* Input format is wrong(STAT_INVALID), directly return */
         }
