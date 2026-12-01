@@ -12,17 +12,12 @@
 #include <linux/types.h>
 #include <linux/spinlock_types.h>
 #include <linux/io.h>
-
+#include "comm_knl_api.h"
+#include "host_sub_csr_addr_define.h"
 #include "host_subsys.h"
 
-#define HOST_SUBSYS_REG_BASE_ADDR   0x8b20000
-#define HOST_SUBSYS_REG_SIZE        0x1000
-
-struct host_subsys_mgr {
-    atomic_t init_flag;
-    spinlock_t lock;
-    unsigned long virt_base;
-};
+#define HOST_SUBSYS_REG_BASE_ADDR   ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1E0E0000 : 0x8b20000)
+#define HOST_SUBSYS_REG_SIZE        0x2000
 
 struct host_subsys_mgr g_hostsubsys_mgr = { 0 };
 
@@ -37,7 +32,7 @@ s32 host_subsys_init(void)
         return 0;
     }
 
-    g_hostsubsys_mgr.virt_base = (unsigned long)ioremap(HOST_SUBSYS_REG_BASE_ADDR, HOST_SUBSYS_REG_SIZE);
+    g_hostsubsys_mgr.virt_base = (unsigned long)(uintptr_t)ioremap(HOST_SUBSYS_REG_BASE_ADDR, HOST_SUBSYS_REG_SIZE);
     if (!g_hostsubsys_mgr.virt_base) {
         return -ENOMEM;
     }
@@ -57,11 +52,36 @@ s32 host_subsys_exit(void)
 {
     if (atomic_read(&g_hostsubsys_mgr.init_flag)) {
         atomic_set(&g_hostsubsys_mgr.init_flag, 0);
-        iounmap((void *)g_hostsubsys_mgr.virt_base);
+        iounmap((void *)(uintptr_t)g_hostsubsys_mgr.virt_base);
     }
 
     return 0;
 }
+
+s32 host_subsys_reg_read_write(u32 reg_offset, u32 reg_mask, u32 val)
+{
+    unsigned long irqflags = 0;
+    u32 reg_val;
+
+    if (reg_offset >= HOST_SUBSYS_REG_SIZE) {
+        LOG(LOG_ERROR, "host reg read reg_offset(0x%x)!", reg_offset);
+        return -ENODEV;
+    }
+
+    if (atomic_read(&g_hostsubsys_mgr.init_flag) == 0 || g_hostsubsys_mgr.virt_base == 0) {
+        return -ENODEV;
+    }
+
+    spin_lock_irqsave(&g_hostsubsys_mgr.lock, irqflags);
+    reg_val = readl((void *)(uintptr_t)(g_hostsubsys_mgr.virt_base + reg_offset));
+    reg_val &= ~reg_mask;
+    reg_val |= (val & reg_mask);
+    writel(reg_val, (void *)(uintptr_t)(g_hostsubsys_mgr.virt_base + reg_offset));
+    spin_unlock_irqrestore(&g_hostsubsys_mgr.lock, irqflags);
+
+    return 0;
+}
+EXPORT_SYMBOL(host_subsys_reg_read_write);
 
 /**
  * @brief: atomic read operation for host_subsys registers.
@@ -73,7 +93,8 @@ s32 host_subsys_reg_read(u32 reg_offset, u32 *reg_val)
 {
     unsigned long irqflags = 0;
 
-    if (reg_val == NULL) {
+    if (reg_offset >= HOST_SUBSYS_REG_SIZE || reg_val == NULL) {
+        LOG(LOG_ERROR, "host reg read reg_offset(0x%x) or reg_val invalid!", reg_offset);
         return -EINVAL;
     }
 
@@ -82,7 +103,7 @@ s32 host_subsys_reg_read(u32 reg_offset, u32 *reg_val)
     }
 
     spin_lock_irqsave(&g_hostsubsys_mgr.lock, irqflags);
-    *reg_val = readl((void *)(g_hostsubsys_mgr.virt_base + reg_offset));
+    *reg_val = readl((void *)(uintptr_t)(g_hostsubsys_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_hostsubsys_mgr.lock, irqflags);
 
     return 0;
@@ -99,12 +120,17 @@ s32 host_subsys_reg_write(u32 reg_offset, u32 reg_val)
 {
     unsigned long irqflags = 0;
 
+    if (reg_offset >= HOST_SUBSYS_REG_SIZE) {
+        LOG(LOG_ERROR, "host reg read reg_offset(0x%x)!", reg_offset);
+        return -ENODEV;
+    }
+
     if (atomic_read(&g_hostsubsys_mgr.init_flag) == 0 || g_hostsubsys_mgr.virt_base == 0) {
         return -ENODEV;
     }
 
     spin_lock_irqsave(&g_hostsubsys_mgr.lock, irqflags);
-    writel(reg_val, (void *)(g_hostsubsys_mgr.virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_hostsubsys_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_hostsubsys_mgr.lock, irqflags);
 
     return 0;

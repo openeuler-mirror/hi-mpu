@@ -9,6 +9,7 @@
 #define _BT_USR_API_H_
 
 #define BT_DEVNAME          "/dev/bt"
+#define ESPI1_BT_DEVNAME    "/dev/espi1_bt"
 
 #define MAX_BT_MSG_SIZE     (248 + 4)
 

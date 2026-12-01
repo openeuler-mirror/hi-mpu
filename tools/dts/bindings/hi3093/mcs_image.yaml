@@ -1,0 +1,12 @@
+description: Synopsys Designware MCS Controller node
+
+compatible : "mcs_image"
+
+include: base.yaml
+
+bus: mcs_image
+
+properties:
+  domain:
+    type: array
+    required: true

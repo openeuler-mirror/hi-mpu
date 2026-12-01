@@ -9,7 +9,7 @@
 #define _LOCAL_BUS_KER__H_
 
 #include "local_bus_usr_api.h"
-#define CS_NUM 3
+#define CS_NUM 4
 
 #define CS1 0
 #define CS2 1
@@ -20,22 +20,23 @@
 
 #define L_BUS_PHY_MAP_LEN 0x1000
 
-#define CS0_PHY_BASE_ADDR 0x30000000 // 0x50000000
-#define CS1_PHY_BASE_ADDR 0x40000000 // 0x50000000
-#define CS2_PHY_BASE_ADDR 0x50000000 // 0x60000000
-#define CS3_PHY_BASE_ADDR 0x58000000 // 0x68000000
+#define CS0_PHY_BASE_ADDR   ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x26000000 : 0x30000000)
+#define CS1_PHY_BASE_ADDR   ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x26010000 : 0x40000000)
+#define CS2_PHY_BASE_ADDR   ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x26020000 : 0x50000000)
+#define CS3_PHY_BASE_ADDR   ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x26030000 : 0x58000000)
 
-#define CS_MAP_LEN  0x2000000  /* 32M */
-#define CS0_MAP_LEN 0x10000000 /* 256M */
-#define CS1_MAP_LEN 0x10000000 /* 256M */
-#define CS2_MAP_LEN 0x8000000  /* 128M */
-#define CS3_MAP_LEN 0x8000000  /* 128M */
+#define CS_MAP_LEN      ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x10000 : 0x2000000)  /* 64K/32M */
+#define CS0_MAP_LEN     ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x10000 : 0x10000000) /* 64K/256M */
+#define CS1_MAP_LEN     ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x10000 : 0x10000000) /* 64K/256M */
+#define CS2_MAP_LEN     ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x10000 : 0x8000000)  /* 64K/128M */
+#define CS3_MAP_LEN     ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x10000 : 0x8000000)  /* 64K/128M */
 
 #define CS_MAX_DATA_LEN 0x1000 /* Maximum amount of data that can be accessed at a time */
 
 #define CS_WIDTH_8  0
 #define CS_WIDTH_16 1
 #define CS_WIDTH_32 2
+#define CS_MAX_WIDTH  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? CS_WIDTH_16 : CS_WIDTH_32)
 
 #define OP_TYPE_BYTES 0
 #define OP_TYPE_BITS  1
@@ -52,6 +53,9 @@
 #define WIDTH8_BYTE_NUM  1
 #define WIDTH16_BYTE_NUM 2
 #define WIDTH32_BYTE_NUM 4
+
+#define LB_DATA_WIDTH_CTRL_SHIFT    5
+#define LB_DATA_WIDTH_CTRL_MASK     0x3
 
 typedef union {
     /* Define the struct bits */

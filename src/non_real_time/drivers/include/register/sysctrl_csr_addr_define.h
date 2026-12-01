@@ -6,7 +6,7 @@
 #ifndef __SYSCTRL_CSR_ADDR_DEFINE_H__
 #define __SYSCTRL_CSR_ADDR_DEFINE_H__
 
-#define    SYSCTRL_CSR_BASE_ADDR                        0x8740000
+#define SYSCTRL_CSR_BASE_ADDR       ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x18950000 : 0x8740000)
 
 #define SYSCTRL_CSR_CHIP_ID_OFFSET_ADDR                 0x0
 #define SYSCTRL_CSR_STRAP_STATUS_REG_OFFSET_ADDR        0x4
@@ -65,6 +65,7 @@
 #define SYSCTRL_CSR_BMC_RST_RECORD_OFFSET_ADDR          0x160
 #define SYSCTRL_CSR_BMC_UNSE_RST_RECORD_OFFSET_ADDR     0x164
 #define SYSCTRL_CSR_HS_RST_RECORD_OFFSET_ADDR           0x168
+#define SYSCTRL_CSR_HS1_RST_RECORD_OFFSET_ADDR          0x2D0
 #define SYSCTRL_CSR_A55_LOCK_REQ_OFFSET_ADDR            0x16C
 #define SYSCTRL_CSR_A55_LOC_DREQ_OFFSET_ADDR            0x170
 #define SYSCTRL_CSR_A55_LOCK_REQ_ST_OFFSET_ADDR         0x174
@@ -104,6 +105,164 @@
 #define SYSCTRL_CSR_FUNC_BIST_CTRL_OFFSET_ADDR          0x260
 #define SYSCTRL_CSR_FUNC_CPU_DATAIN_OFFSET_ADDR         0x264
 #define SYSCTRL_CSR_FUNC_CPU_DATAOUT_OFFSET_ADDR        0x268
+
+#define SYSCTRL_CSR_VSENSOR_INT_MASK                    0x300 /* vsensor中断屏蔽寄存器 */
+#define SYSCTRL_CSR_VSENSOR_INT_STATUS                  0x304 /* vsensor中断状态寄存器 */
+#define SYSCTRL_CSR_VSENSOR_AVERAGE_NUM                 0x30C /* vsensor求均值的个数设置 */
+#define SYSCTRL_CSR_VSENSOR_WAIT_TIME                   0x310 /* vsensor扫描的间隔时间 */
+#define SYSCTRL_CSR_VSENSOR_THRES_CH0                   0x314 /* vsensor通道0告警阈值设置 */
+#define SYSCTRL_CSR_VSENSOR_CTRL0_REG                   0x400 /* vsensor配置寄存器 */
+#define SYSCTRL_CSR_VSENSOR_CTRL1_REG                   0x404 /* vsensor配置寄存器 */
+#define SYSCTRL_CSR_VSENSOR_DATA_CH0_CH1                0x354 /* vsensor通道0和通道1的采样值 */
+#define SYSCTRL_CSR_VSENSOR_DATA_CH2_CH3                0x358 /* vsensor通道2和通道3的采样值 */
+#define SYSCTRL_CSR_VSENSOR_DATA_CH4_CH5                0x35C /* vsensor通道4和通道5的采样值 */
+#define SYSCTRL_CSR_VSENSOR_DATA_CH6_CH7                0x360 /* vsensor通道6和通道7的采样值 */
+#define SYSCTRL_CSR_VSENSOR_DATA_CH8_CH9                0x364 /* vsensor通道8和通道9的采样值 */
+#define SYSCTRL_CSR_VSENSOR_DATA_CH10_CH11              0x368 /* vsensor通道10和通道11的采样值 */
+#define SYSCTRL_CSR_VSENSOR_DATA_CH12_CH13              0x36C /* vsensor通道12和通道13的采样值 */
+#define SYSCTRL_CSR_VSENSOR_DATA_CH14_CH15              0x370 /* vsensor通道14和通道15的采样值 */
+
+#define SYSCTRL_CSR_TSENSOR_CTRL0_REG                   0x410 /* V2: Tsensor配置寄存器 */
+#define SYSCTRL_CSR_TSENSOR_CTRL1_REG                   0x414 /* V2: Tsensor配置寄存器 */
+#define SYSCTRL_CSR_TSENSOR_DATA_REG                    0x418 /* V2: Tsensor采样结果数据 */
+#define SYSCTRL_CSR_SERDES_CLKEN_CTRL0                  0x428
+#define SYSCTRL_CSR_SERDES_CLKEN_CTRL1                  0x434
+#define SYSCTRL_CSR_SERDES_CLKSTA_CTRL1                 0x43C
+#define SYSCTRL_CSR_SERDES_CTRL                         0x440
+#define SYSCTRL_CSR_SERDES_REUSE                        0x444
+#define SYSCTRL_CSR_EFUSE_DIEID0_REG                    0x454
+#define SYSCTRL_CSR_EFUSE_DIEID0_REG                    0x454 /* EFUSE_DIEID0 */
+#define SYSCTRL_CSR_EFUSE_DIEID1_REG                    0x458 /* EFUSE_DIEID1 */
+#define SYSCTRL_CSR_EFUSE_DIEID2_REG                    0x45C /* EFUSE_DIEID2 */
+#define SYSCTRL_CSR_EFUSE_DIEID3_REG                    0x460 /* EFUSE_DIEID3 */
+#define SYSCTRL_CSR_EFUSE_DIEID4_REG                    0x464 /* EFUSE_DIEID4 */
+#define SYSCTRL_CSR_EFUSE_DIEID5_REG                    0x468 /* EFUSE_DIEID5 */
+#define SYSCTRL_CSR_EFUSE_DIEID6_REG                    0x46C /* EFUSE_DIEID6 */
+#define SYSCTRL_CSR_EFUSE_DIEID7_REG                    0x470 /* EFUSE_DIEID7 */
+#define SYSCTRL_CSR_EFUSE_DIEID8_REG                    0x474 /* EFUSE_DIEID8 */
+#define SYSCTRL_CSR_EFUSE_DIEID9_REG                    0x478 /* EFUSE_DIEID9 */
+#define SYSCTRL_CSR_EFUSE_DIEID10_REG                   0x47C /* EFUSE_DIEID10 */
+#define SYSCTRL_CSR_EFUSE_DIEID11_REG                   0x480 /* EFUSE_DIEID11 */
+#define SYSCTRL_CSR_EFUSE_DIEID12_REG                   0x484 /* EFUSE_DIEID12 */
+#define SYSCTRL_CSR_EFUSE_DIEID13_REG                   0x488 /* EFUSE_DIEID13 */
+#define SYSCTRL_CSR_EFUSE_DIEID14_REG                   0x48C /* EFUSE_DIEID14 */
+#define SYSCTRL_CSR_EFUSE_DIEID15_REG                   0x490 /* EFUSE_DIEID15 */
+#define SYSCTRL_CSR_EFUSE_DIEID16_REG                   0x494 /* EFUSE_DIEID16 */
+#define SYSCTRL_CSR_EFUSE_DIEID17_REG                   0x498 /* EFUSE_DIEID17 */
+#define SYSCTRL_CSR_EFUSE_DIEID18_REG                   0x49C /* EFUSE_DIEID18 */
+#define SYSCTRL_CSR_EFUSE_DIEID19_REG                   0x4A0 /* EFUSE_DIEID19 */
+#define SYSCTRL_CSR_EFUSE_DIEID20_REG                   0x4A4 /* EFUSE_DIEID20 */
+#define SYSCTRL_CSR_EFUSE_DIEID21_REG                   0x4A8 /* EFUSE_DIEID21 */
+#define SYSCTRL_CSR_EFUSE_DIEID22_REG                   0x4AC /* EFUSE_DIEID22 */
+#define SYSCTRL_CSR_EFUSE_DIEID23_REG                   0x4B0 /* EFUSE_DIEID23 */
+#define SYSCTRL_CSR_EFUSE_DIEID24_REG                   0x4B4 /* EFUSE_DIEID24 */
+#define SYSCTRL_CSR_EFUSE_DIEID25_REG                   0x4B8 /* EFUSE_DIEID25 */
+#define SYSCTRL_CSR_EFUSE_DIEID26_REG                   0x4BC /* EFUSE_DIEID26 */
+#define SYSCTRL_CSR_EFUSE_DIEID27_REG                   0x4C0 /* EFUSE_DIEID27 */
+#define SYSCTRL_CSR_EFUSE_DIEID28_REG                   0x4C4 /* EFUSE_DIEID28 */
+#define SYSCTRL_CSR_EFUSE_DIEID29_REG                   0x4C8 /* EFUSE_DIEID29 */
+#define SYSCTRL_CSR_EFUSE_DIEID30_REG                   0x4CC /* EFUSE_DIEID30 */
+#define SYSCTRL_CSR_EFUSE_DIEID31_REG                   0x4D0 /* EFUSE_DIEID31 */
+#define SYSCTRL_CSR_EFUSE_DIEID32_REG                   0x4D4 /* EFUSE_DIEID32 */
+#define SYSCTRL_CSR_EFUSE_DIEID33_REG                   0x4D8 /* EFUSE_DIEID33 */
+#define SYSCTRL_CSR_EFUSE_DIEID34_REG                   0x4DC /* EFUSE_DIEID34 */
+#define SYSCTRL_CSR_EFUSE_DIEID35_REG                   0x4E0 /* EFUSE_DIEID35 */
+#define SYSCTRL_CSR_EFUSE_DIEID36_REG                   0x4E4 /* EFUSE_DIEID36 */
+#define SYSCTRL_CSR_EFUSE_DIEID37_REG                   0x4E8 /* EFUSE_DIEID37 */
+#define SYSCTRL_CSR_EFUSE_DIEID38_REG                   0x4EC /* EFUSE_DIEID38 */
+#define SYSCTRL_CSR_EFUSE_DIEID39_REG                   0x4F0 /* EFUSE_DIEID39 */
+#define SYSCTRL_CSR_EFUSE_DIEID40_REG                   0x4F4 /* EFUSE_DIEID40 */
+#define SYSCTRL_CSR_EFUSE_DIEID41_REG                   0x4F8 /* EFUSE_DIEID41 */
+#define SYSCTRL_CSR_EFUSE_DIEID42_REG                   0x4FC /* EFUSE_DIEID42 */
+#define SYSCTRL_CSR_EFUSE_DIEID43_REG                   0x500 /* EFUSE_DIEID43 */
+#define SYSCTRL_CSR_EFUSE_DIEID44_REG                   0x504 /* EFUSE_DIEID44 */
+#define SYSCTRL_CSR_EFUSE_DIEID45_REG                   0x508 /* EFUSE_DIEID45 */
+#define SYSCTRL_CSR_EFUSE_DIEID46_REG                   0x50C /* EFUSE_DIEID46 */
+#define SYSCTRL_CSR_EFUSE_DIEID47_REG                   0x510 /* EFUSE_DIEID47 */
+#define SYSCTRL_CSR_EFUSE_DIEID48_REG                   0x514 /* EFUSE_DIEID48 */
+#define SYSCTRL_CSR_EFUSE_DIEID49_REG                   0x518 /* EFUSE_DIEID49 */
+#define SYSCTRL_CSR_EFUSE_DIEID50_REG                   0x51C /* EFUSE_DIEID50 */
+#define SYSCTRL_CSR_EFUSE_DIEID51_REG                   0x520 /* EFUSE_DIEID51 */
+#define SYSCTRL_CSR_EFUSE_DIEID52_REG                   0x524 /* EFUSE_DIEID52 */
+#define SYSCTRL_CSR_EFUSE_DIEID53_REG                   0x528 /* EFUSE_DIEID53 */
+#define SYSCTRL_CSR_EFUSE_DIEID54_REG                   0x52C /* EFUSE_DIEID54 */
+#define SYSCTRL_CSR_EFUSE_DIEID55_REG                   0x530 /* EFUSE_DIEID55 */
+#define SYSCTRL_CSR_EFUSE_DIEID56_REG                   0x534 /* EFUSE_DIEID56 */
+#define SYSCTRL_CSR_EFUSE_DIEID57_REG                   0x538 /* EFUSE_DIEID57 */
+#define SYSCTRL_CSR_EFUSE_DIEID58_REG                   0x53C /* EFUSE_DIEID58 */
+#define SYSCTRL_CSR_EFUSE_DIEID59_REG                   0x540 /* EFUSE_DIEID59 */
+#define SYSCTRL_CSR_EFUSE_DIEID60_REG                   0x544 /* EFUSE_DIEID60 */
+#define SYSCTRL_CSR_EFUSE_DIEID61_REG                   0x548 /* EFUSE_DIEID61 */
+#define SYSCTRL_CSR_EFUSE_DIEID62_REG                   0x54C /* EFUSE_DIEID62 */
+#define SYSCTRL_CSR_EFUSE_DIEID63_REG                   0x550 /* EFUSE_DIEID63 */
+#define SYSCTRL_CSR_EFUSE_DIEID64_REG                   0x554 /* EFUSE_DIEID64 */
+#define SYSCTRL_CSR_EFUSE_DIEID65_REG                   0x558 /* EFUSE_DIEID65 */
+#define SYSCTRL_CSR_EFUSE_DIEID66_REG                   0x55C /* EFUSE_DIEID66 */
+#define SYSCTRL_CSR_EFUSE_DIEID67_REG                   0x560 /* EFUSE_DIEID67 */
+#define SYSCTRL_CSR_EFUSE_DIEID68_REG                   0x564 /* EFUSE_DIEID68 */
+#define SYSCTRL_CSR_EFUSE_DIEID69_REG                   0x568 /* EFUSE_DIEID69 */
+#define SYSCTRL_CSR_EFUSE_DIEID70_REG                   0x56C /* EFUSE_DIEID70 */
+#define SYSCTRL_CSR_EFUSE_DIEID71_REG                   0x570 /* EFUSE_DIEID71 */
+#define SYSCTRL_CSR_EFUSE_DIEID72_REG                   0x574 /* EFUSE_DIEID72 */
+#define SYSCTRL_CSR_EFUSE_DIEID73_REG                   0x578 /* EFUSE_DIEID73 */
+#define SYSCTRL_CSR_EFUSE_DIEID74_REG                   0x57C /* EFUSE_DIEID74 */
+#define SYSCTRL_CSR_EFUSE_DIEID75_REG                   0x580 /* EFUSE_DIEID75 */
+#define SYSCTRL_CSR_EFUSE_DIEID76_REG                   0x584 /* EFUSE_DIEID76 */
+#define SYSCTRL_CSR_EFUSE_DIEID77_REG                   0x588 /* EFUSE_DIEID77 */
+#define SYSCTRL_CSR_EFUSE_DIEID78_REG                   0x58C /* EFUSE_DIEID78 */
+#define SYSCTRL_CSR_EFUSE_DIEID79_REG                   0x590 /* EFUSE_DIEID79 */
+#define SYSCTRL_CSR_EFUSE_DIEID80_REG                   0x594 /* EFUSE_DIEID80 */
+#define SYSCTRL_CSR_EFUSE_DIEID81_REG                   0x598 /* EFUSE_DIEID81 */
+#define SYSCTRL_CSR_EFUSE_DIEID82_REG                   0x59C /* EFUSE_DIEID82 */
+#define SYSCTRL_CSR_EFUSE_DIEID83_REG                   0x5A0 /* EFUSE_DIEID83 */
+#define SYSCTRL_CSR_EFUSE_DIEID84_REG                   0x5A4 /* EFUSE_DIEID84 */
+#define SYSCTRL_CSR_EFUSE_DIEID85_REG                   0x5A8 /* EFUSE_DIEID85 */
+#define SYSCTRL_CSR_EFUSE_DIEID86_REG                   0x5AC /* EFUSE_DIEID86 */
+#define SYSCTRL_CSR_EFUSE_DIEID87_REG                   0x5B0 /* EFUSE_DIEID87 */
+#define SYSCTRL_CSR_EFUSE_DIEID88_REG                   0x5B4 /* EFUSE_DIEID88 */
+#define SYSCTRL_CSR_EFUSE_DIEID89_REG                   0x5B8 /* EFUSE_DIEID89 */
+#define SYSCTRL_CSR_EFUSE_DIEID90_REG                   0x5BC /* EFUSE_DIEID90 */
+#define SYSCTRL_CSR_EFUSE_DIEID91_REG                   0x5C0 /* EFUSE_DIEID91 */
+#define SYSCTRL_CSR_EFUSE_DIEID92_REG                   0x5C4 /* EFUSE_DIEID92 */
+#define SYSCTRL_CSR_EFUSE_DIEID93_REG                   0x5C8 /* EFUSE_DIEID93 */
+#define SYSCTRL_CSR_EFUSE_DIEID94_REG                   0x5CC /* EFUSE_DIEID94 */
+#define SYSCTRL_CSR_EFUSE_DIEID95_REG                   0x5D0 /* EFUSE_DIEID95 */
+#define SYSCTRL_CSR_EFUSE_DIEID96_REG                   0x5D4 /* EFUSE_DIEID96 */
+#define SYSCTRL_CSR_EFUSE_DIEID97_REG                   0x5D8 /* EFUSE_DIEID97 */
+#define SYSCTRL_CSR_EFUSE_DIEID98_REG                   0x5DC /* EFUSE_DIEID98 */
+#define SYSCTRL_CSR_EFUSE_DIEID99_REG                   0x5E0 /* EFUSE_DIEID99 */
+#define SYSCTRL_CSR_EFUSE_DIEID100_REG                  0x5E4 /* EFUSE_DIEID100 */
+#define SYSCTRL_CSR_EFUSE_DIEID101_REG                  0x5E8 /* EFUSE_DIEID101 */
+#define SYSCTRL_CSR_EFUSE_DIEID102_REG                  0x5EC /* EFUSE_DIEID102 */
+#define SYSCTRL_CSR_EFUSE_DIEID103_REG                  0x5F0 /* EFUSE_DIEID103 */
+#define SYSCTRL_CSR_EFUSE_DIEID104_REG                  0x5F4 /* EFUSE_DIEID104 */
+#define SYSCTRL_CSR_EFUSE_DIEID105_REG                  0x5F8 /* EFUSE_DIEID105 */
+#define SYSCTRL_CSR_EFUSE_DIEID106_REG                  0x5FC /* EFUSE_DIEID106 */
+#define SYSCTRL_CSR_EFUSE_DIEID107_REG                  0x600 /* EFUSE_DIEID107 */
+#define SYSCTRL_CSR_EFUSE_DIEID108_REG                  0x604 /* EFUSE_DIEID108 */
+#define SYSCTRL_CSR_EFUSE_DIEID109_REG                  0x608 /* EFUSE_DIEID109 */
+#define SYSCTRL_CSR_EFUSE_DIEID110_REG                  0x60C /* EFUSE_DIEID110 */
+#define SYSCTRL_CSR_EFUSE_DIEID111_REG                  0x610 /* EFUSE_DIEID111 */
+#define SYSCTRL_CSR_EFUSE_DIEID112_REG                  0x614 /* EFUSE_DIEID112 */
+#define SYSCTRL_CSR_EFUSE_DIEID113_REG                  0x618 /* EFUSE_DIEID113 */
+#define SYSCTRL_CSR_EFUSE_DIEID114_REG                  0x61C /* EFUSE_DIEID114 */
+#define SYSCTRL_CSR_EFUSE_DIEID115_REG                  0x620 /* EFUSE_DIEID115 */
+#define SYSCTRL_CSR_EFUSE_DIEID116_REG                  0x624 /* EFUSE_DIEID116 */
+#define SYSCTRL_CSR_EFUSE_DIEID117_REG                  0x628 /* EFUSE_DIEID117 */
+#define SYSCTRL_CSR_EFUSE_DIEID118_REG                  0x62C /* EFUSE_DIEID118 */
+#define SYSCTRL_CSR_EFUSE_DIEID119_REG                  0x630 /* EFUSE_DIEID119 */
+#define SYSCTRL_CSR_EFUSE_DIEID120_REG                  0x634 /* EFUSE_DIEID120 */
+#define SYSCTRL_CSR_EFUSE_DIEID121_REG                  0x638 /* EFUSE_DIEID121 */
+#define SYSCTRL_CSR_EFUSE_DIEID122_REG                  0x63C /* EFUSE_DIEID122 */
+#define SYSCTRL_CSR_EFUSE_DIEID123_REG                  0x640 /* EFUSE_DIEID123 */
+#define SYSCTRL_CSR_EFUSE_DIEID124_REG                  0x644 /* EFUSE_DIEID124 */
+#define SYSCTRL_CSR_EFUSE_DIEID125_REG                  0x648 /* EFUSE_DIEID125 */
+#define SYSCTRL_CSR_EFUSE_DIEID126_REG                  0x64C /* EFUSE_DIEID126 */
+#define SYSCTRL_CSR_EFUSE_DIEID127_REG                  0x650 /* EFUSE_DIEID127 */
+#define SYSCTRL_CSR_ECC_INT_MASK_REG                    0x674
+#define SYSCTRL_CSR_ECC_INT_STAUTS_REG                  0x678
+#define SYSCTRL_CSR_ECC_INT_SET_REG                     0x67C
+
 
 #define SYSCTRL_CSR_CHIP_ID_ADDR                (SYSCTRL_CSR_BASE_ADDR + SYSCTRL_CSR_CHIP_ID_OFFSET_ADDR)
 #define SYSCTRL_CSR_STRAP_STATUS_REG_ADDR       (SYSCTRL_CSR_BASE_ADDR + SYSCTRL_CSR_STRAP_STATUS_REG_OFFSET_ADDR)

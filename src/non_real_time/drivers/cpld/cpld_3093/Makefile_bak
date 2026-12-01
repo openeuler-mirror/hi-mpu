@@ -1,0 +1,42 @@
+include $(SDK_ROOT)/Makefile.cfg
+
+ccflags-y += -Wno-implicit-fallthrough
+
+CPLD_VENDOR_DIR=$(SRC_DIR)/../vendor/cpld
+CPLD_HUAWEI_PATCH_DIR=huawei_patch
+
+CPLD_UPGRADE_VENDOR_PRE=${CPLD_VENDOR_DIR}/VME2TJAG_SD/VME2TJAG_SD_FILE
+CPLD_UPGRADE_VENDOR_DIR=$(CPLD_UPGRADE_VENDOR_PRE)/JTAG*/VME2JTAG
+CPLD_UPGRADE_VENDOR_FILEC=$(CPLD_UPGRADE_VENDOR_DIR)/*.c
+CPLD_UPGRADE_VENDOR_DEL_FILEC=lattice/main.c
+CPLD_UPGRADE_VENDOR_FILEH=$(CPLD_UPGRADE_VENDOR_DIR)/*.h
+
+CPLD_SCAN_CHAIN_PRE=${CPLD_VENDOR_DIR}/pef_parser/pef_parser
+CPLD_SCAN_CHAIN_FILEC=$(CPLD_SCAN_CHAIN_PRE)/sources/jtag_chain.c
+CPLD_REPLACE_BYPASS_FILEC=$(CPLD_SCAN_CHAIN_PRE)/sources/pefParser.c
+CPLD_SCAN_CHAIN_FILEH=$(CPLD_SCAN_CHAIN_PRE)/includes/jtag_chain.h
+CPLD_REPLACE_BYPASS_FILEH=$(CPLD_SCAN_CHAIN_PRE)/includes/pefParser.h
+
+obj-y += ipmc_debug_ctrl.o
+obj-m += cpld_drv.o
+cpld_drv-objs := comm/cpld_ker.o lattice/hardware.o lattice/ivm_eprom.o lattice/ivm_core.o tsinghua/jtag_chain.o tsinghua/pefParser.o
+
+MODULE_MAKE=$(PWD)
+
+all:
+	cp -f $(CPLD_UPGRADE_VENDOR_FILEC) lattice/
+	cp -f $(CPLD_UPGRADE_VENDOR_FILEH) lattice/
+	rm -f $(CPLD_UPGRADE_VENDOR_DEL_FILEC)
+	cd lattice/ && dos2unix *
+	cd ../
+
+	cp -f $(CPLD_SCAN_CHAIN_FILEC) tsinghua/
+	cp -f $(CPLD_REPLACE_BYPASS_FILEC) tsinghua/
+	cp -f $(CPLD_SCAN_CHAIN_FILEH) tsinghua/
+	cp -f $(CPLD_REPLACE_BYPASS_FILEH) tsinghua/
+	cd tsinghua/ && dos2unix *
+	cd ../
+	make -j${COMPILE_PROCESS_NUM} -C${KERNEL_PATH} M='cpld' modules
+clean:
+	make -j${COMPILE_PROCESS_NUM} -C${KERNEL_PATH} M=${MODULE_MAKE} clean
+	cd lattice;rm .*.o* -rf;rm *.o -rf;rm -rf hardware.c.* ivm_core.c.* vmopcode.h.* ivm_eprom.c

@@ -2,7 +2,7 @@
 /*
  * public module comm external interface
  *
- * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2026. All rights reserved.
  */
 
 #ifndef _COMM_KNL_API_H_
@@ -39,13 +39,18 @@
 #include <linux/of_address.h>
 #include <linux/securec.h>
 
-#include "mem_addr.h"
 #include "log_api.h"
 
 /* Hi1711 clock frequency */
 #define SYS_REF_CLOCK_FREQ	(25000000)
+
+/* 仅1712 FPGA测试频率25MHZ,ASIC采用以下频率 */
 #define SYS_APB_CLOCK_FREQ	(100000000)
 #define SYS_AHB_CLOCK_FREQ	(200000000)
+
+#define BITS_PERLONG        (sizeof(long) * 8)
+#define GEN_MASK(h, l) \
+    ((((~0UL) - (1UL << (l))) + 1) & ((~0UL) >> ((BITS_PERLONG - 1) - (h))))
 
 #define HI1711_TEST
 
@@ -70,11 +75,13 @@
 #define RST_ZONE_PCIE1              5
 
 /* Sub-Reset Domain Type */
-#define SUBSYS_RST_MAX_COUNT        3
+#define SUBSYS_RST_MAX_COUNT        5
 
 #define SUBSYS_RST_HOST             0
 #define SUBSYS_RST_PCIE0            1
 #define SUBSYS_RST_PCIE1            2
+#define SUBSYS_RST_HOST1            3
+#define SUBSYS_SECFW_LOG            4
 
 /* Each sub-reset domain callback module */
 #define SUBSYS_RST_MAX_CB_MODULES   10
@@ -86,6 +93,8 @@
 #define CB_ID_EDMA                  4
 #define CB_ID_ESPI                  5
 #define CB_ID_VCE                   6
+#define CB_ID_UCMI_BT               7
+#define CB_SCENE_MGMT               8
 
 /* Table for allocating six non-secure watchdogs */
 #define WDG_NO_A55_RESET            5
@@ -122,6 +131,12 @@
 #define MODULE_RST_MASK_DMAC        0x00040000
 #define MODULE_RST_MASK_ADC1        0x00004000
 #define MODULE_RST_MASK_ESPI        0x00002000
+#define MODULE_RST_MASK_HISPORT0_SOL    0x10000000
+#define MODULE_RST_MASK_SUPERIO0_SOL    0x00000400
+#define MODULE_RST_MASK_SUPERIO1_SOL    0x00000400
+#define MODULE_RST_MASK_UART7_SOL       0x00004000
+#define MODULE_RST_MASK_UART6_SOL       0x00002000
+#define MODULE_RST_MASK_UART5_SOL       0x00001000
 #define MODULE_RST_MASK_UART4_SOL   0x00001000
 #define MODULE_RST_MASK_UART3_SOL   0x00000800
 #define MODULE_RST_MASK_UART2_SOL   0x00000400
@@ -132,6 +147,8 @@
 #define MODULE_RST_MASK_WDG2        0x00000004
 #define MODULE_RST_MASK_WDG1        0x00000002
 #define MODULE_RST_MASK_WDG0        0x00000001
+
+#define MSLEEP_MIN_MS                   ((HZ > 1000) ? 1 : (1000 / HZ))
 
 typedef int (*subsys_rst_callback)(unsigned long);
 
@@ -148,8 +165,16 @@ typedef struct st_devtype {
     struct class *dev_class;
 } cdev_st;
 
+// 为了便于在 fpga环境上调试，保持接口名字与1712 chip soluiton一致，后续3095单板回板再修改
+typedef enum {
+    CHIP_HI1711 = 1,
+    CHIP_HI1712 = 2,
+} hibmc_chip_version;
+
 /* Creating a Character Device */
 extern s32 comm_init_dev(cdev_st *pDev, const struct file_operations *pfoprs, const s8 *pdevname);
+
+extern hibmc_chip_version comm_hibmc_get_chip_version(void);
 
 /* Deleting a Character Device */
 extern void comm_cleanup_dev(cdev_st *pDev);

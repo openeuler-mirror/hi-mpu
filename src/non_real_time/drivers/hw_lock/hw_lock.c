@@ -207,7 +207,7 @@ s32 hw_acquire_exclusive_lock(u32 lock_id, u32 value)
     (void)sysctrl_reg_write(SYSCTRL_CSR_RW_EXCLUSIVE_OFFSET_ADDR, lock_value);
 
     ret = hw_query_exclusive_lock_status(lock_id);
-    if (ret != value) {
+    if (ret != (s32)value) {
         LOG(LOG_ERROR, "acquire exclusive lock(0x%x) failed %d.", lock_id, ret);
         goto ERR_EXIT;
     }

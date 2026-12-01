@@ -1,0 +1,18 @@
+[ req ]
+default_bits = 4096
+distinguished_name = req_distinguished_name
+prompt = no
+string_mask = utf8only
+x509_extensions = extensions
+
+[ req_distinguished_name ]
+C = CN
+O = Test
+CN = Signing Certificate
+
+[ extensions ]
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid, issuer
+basicConstraints = CA:FALSE
+keyUsage = critical, nonRepudiation, digitalSignature
+extendedKeyUsage = codeSigning

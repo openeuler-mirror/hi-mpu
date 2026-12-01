@@ -8,6 +8,8 @@
 #ifndef __LOG_API_H__
 #define __LOG_API_H__
 
+#include <stdarg.h>
+
 enum log_level {
     LOG_EMERG = 0,
     LOG_ERROR,
@@ -17,8 +19,9 @@ enum log_level {
 };
 
 enum kbox_type {
-    KBOX_COUNTER,
-    KBOX_EMERG,
+    KBOX_COUNTER,   /* 统计计数区 */
+    KBOX_EMERG,     /* 致命日志区 */
+    KBOX_DUMP,      /* DFX dump区 */
 };
 
 
@@ -33,6 +36,8 @@ void log_kproc(int level, const char *funcName, int line, const char *format, ..
  * KBOX log recording interface
  */
 void kbox_log(enum kbox_type type, const char *funcname, int line, const char *format, ...);
+void kbox_log_arglist(enum kbox_type type, const char *funcname, int line,
+                      const char *format, va_list arglist);
 
 #ifndef LOG
 #define LOG(level, format, arg...) \

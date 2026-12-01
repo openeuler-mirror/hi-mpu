@@ -22,8 +22,8 @@
     };
 
     chosen {
-        bootargs = "console=ttyS0,115200n8N earlycon=uart8250,mmio32,0x08710000 initrd=${initrd_load_addr},${initrd_size} rdinit=/sbin/init rw ekbox=0x20000$0x84be0000 kbox_mem=0x2e0000@0x84900000 swift_irqsoff_enable ramdisk_size=655360 quiet maxcpus=3";
-    };
+		bootargs = "console=ttyS0,115200n8N earlycon=uart8250,mmio32,0x08710000 initrd=${initrd_load_addr},${initrd_size} rdinit=/sbin/init rw ekbox=0x20000$0x84be0000 kbox_mem=0x2e0000@0x84900000 swift_irqsoff_enable ramdisk_size=655360 quiet maxcpus=3";
+	};
 
     memory@80000000 {
         device_type = "memory";
@@ -31,21 +31,37 @@
     };
 
     reserved-memory {
-        #address-cells = <0x2>;
-        #size-cells = <0x2>;
-        ranges;
+		#address-cells = <0x2>;
+		#size-cells = <0x2>;
+		ranges;
 
-        mcs@90000000 {
-            reg = <0x0 0x90000000 0x0 0x5000000>;
-            compatible = "mcs_mem";
-            no-map;
-        };
-    };
+		mcs@90000000 {
+			reg = <0x0 0x90000000 0x0 0x5000000>;
+			compatible = "mcs_mem";
+			no-map;
+		};
 
-    psci {
-        compatible = "arm,psci-0.2";
-        method = "smc";
-    };
+        pfp@95000000 {
+			reg = <0x0 0x95000000 0x0 0x30000 0x0 0x0 0x0 0x30000>;
+			compatible = "pfp_mem";
+			no-map;
+		};
+
+        mcs_image@93000000 {
+			compatible = "mcs_image";
+            domain=<0x93000000 0x100000>;
+		};
+
+        mcs_openamp@0x90000000 {
+			compatible = "mcs_openamp";
+            domain=<0x90000000 0x30000 0x10 0x4000>; /* shmem_addr shmem_size vring_size vdev_status_size */
+		};
+	};
+
+	psci {
+		compatible = "arm,psci-0.2";
+		method = "smc";
+	};
     cpus {
         #address-cells = <0x1>;
         #size-cells = <0x0>;
@@ -145,7 +161,7 @@
     };
 
     mmc@08630000 {
-        compatible = "hisilicon,hi1711-emmc";
+        compatible = "hisilicon, hisi-emmc";
         reg = <0x0 0x08630000 0x0 0x1000>,
               <0x0 0x0871D000 0x0 0x1000>;
         interrupts = <0x0 136 0x4>,
@@ -153,7 +169,7 @@
     };
 
     sdio@08610000 {
-        compatible = "hisilicon,hi1711-sdio";
+        compatible = "hisilicon, hisi-sdio";
         reg = <0x0 0x08610000 0x0 0x1000>;
         interrupts = <0x0 138 0x4>;
     };
@@ -289,7 +305,7 @@
         };
 
         comm@08740000 {
-            compatible = "hisilicon, hi1711-comm";
+            compatible = "hisilicon, hisi-comm";
             interrupts = <0 43 4>,    /* cpll_dlock_int */
                          <0 44 4>,    /* pll0_dlock_int */
                          <0 45 4>,    /* pll1_dlock_int */
@@ -305,19 +321,48 @@
                          <0 42  4>;   /* lp_ecc_err_int */
         };
 
-        gpio@2001e000 {
-            compatible = "hisilicon,hi1711-gpio";
-            reg = <0x0 0x0874a000 0x0 0x5000>;
-            interrupts = <0x0 149 0x4>, /*-32*/
-                         <0x0 150 0x4>,
-                         <0x0 151 0x4>,
-                         <0x0 152 0x4>,
-                         <0x0 153 0x4>;
-            domain=<0x1 0x1 0x1 0x1 0x0>;
+        gpio0@874a000 {
+            compatible = "hisilicon, hisi-gpio";
+            reg = <0x0 0x0874a000 0x0 0x1000>;
+            interrupts = <0x0 149 0x4>;
+            ngpios = <32>;
+            host_id = <0x00>;
+            domain = <0x1>;
         };
+
+        gpio1@874b000 {
+            compatible = "hisilicon, hisi-gpio";
+            reg = <0x0 0x0874b000 0x0 0x1000>;
+            interrupts = <0x0 150 0x4>;
+            ngpios = <32>;
+            host_id = <0x01>;
+            domain = <0x1>;
+        };
+
+        gpio2@874c000 {
+            compatible = "hisilicon, hisi-gpio";
+            reg = <0x0 0x0874c000 0x0 0x1000>;
+            interrupts = <0x0 151 0x4>;
+            ngpios = <32>;
+            host_id = <0x02>;
+            domain = <0x1>;
+        };
+
+        gpio3@874d000 {
+            compatible = "hisilicon, hisi-gpio";
+            reg = <0x0 0x0874d000 0x0 0x1000>;
+            interrupts = <0x0 152 0x4>;
+            ngpios = <32>;
+            host_id = <0x03>;
+            domain = <0x1>;
+        };
+
 
         i2c_bus0: i2c@8707000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c0";
+            #address-cells = <0x1>;
+            #size-cells = <0x0>;
             reg = <0x0 0x08707000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 72 0x4>;
@@ -325,6 +370,7 @@
 
         i2c_bus1: i2c@8708000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c1";
             reg = <0x0 0x08708000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 73 0x4>;
@@ -332,6 +378,7 @@
 
         i2c_bus2: i2c@8709000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c2";
             reg = <0x0 0x08709000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 74 0x4>;
@@ -339,6 +386,7 @@
 
         i2c_bus3: i2c@870a000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c3";
             reg = <0x0 0x0870a000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 75 0x4>;
@@ -346,6 +394,7 @@
 
         i2c_bus4: i2c@870b000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c4";
             reg = <0x0 0x0870b000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 76 0x4>;
@@ -353,6 +402,7 @@
 
         i2c_bus5: i2c@870c000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c5";
             reg = <0x0 0x0870c000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 77 0x4>;
@@ -360,6 +410,7 @@
 
         i2c_bus6: i2c@870d000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c6";
             reg = <0x0 0x0870d000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 78 0x4>;
@@ -367,6 +418,7 @@
 
         i2c_bus7: i2c@870e000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c7";
             reg = <0x0 0x0870e000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 79 0x4>;
@@ -374,6 +426,7 @@
 
         i2c_bus8: i2c@8750000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c8";
             reg = <0x0 0x08750000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 80 0x4>;
@@ -381,6 +434,7 @@
 
         i2c_bus9: i2c@8751000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c9";
             reg = <0x0 0x08751000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 81 0x4>;
@@ -388,6 +442,7 @@
 
         i2c_bus10: i2c@8752000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c10";
             reg = <0x0 0x08752000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 82 0x4>;
@@ -395,6 +450,7 @@
 
         i2c_bus11: i2c@8753000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c11";
             reg = <0x0 0x08753000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 83 0x4>;
@@ -402,6 +458,7 @@
 
         i2c_bus12: i2c@8754000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c12";
             reg = <0x0 0x08754000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 84 0x4>;
@@ -409,6 +466,7 @@
 
         i2c_bus13: i2c@8755000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c13";
             reg = <0x0 0x08755000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 85 0x4>;
@@ -416,6 +474,7 @@
 
         i2c_bus14: i2c@8756000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c14";
             reg = <0x0 0x08756000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 86 0x4>;
@@ -423,6 +482,7 @@
 
         i2c_bus15: i2c@8757000 {
             compatible = "hisilicon,hi309x-i2c";
+            label = "hi309x_i2c15";
             reg = <0x0 0x08757000 0x0 0x1000>;
             clock-frequency = <100000>;
             interrupts = <0x0 87 0x4>;
@@ -453,7 +513,7 @@
          *           <0x0 0x08756000 0x0 0x1000>,
          *           <0x0 0x08757000 0x0 0x1000>,
          *           <0x0 0x08745000 0x0 0x1000>,
-         *           <0x0 0x0876e000 0x0 0x1000>;//0-15 i2creg ,16 ioconfig-T,17 ioconfig-R
+         *           <0x0 0x0876e000 0x0 0x1000>; //0-15 i2creg ,16 ioconfig-T,17 ioconfig-R
          *     interrupts = <0x0 72 0x4>,
          *                  <0x0 73 0x4>,
          *                  <0x0 74 0x4>,
@@ -535,82 +595,24 @@
 
         spi0@08713000 {
             compatible = "hisilicon,hisi-spi";
-            #address-cells = <0x1>;
-            #size-cells = <0x0>;
-            ctlid = /bits/ 32 <0x0>; // controler not use
+            ctlid = /bits/ 32 <0x0>; /*controler not use*/
             reg = <0x0 0x08713000 0x0 0x1000>;
-            clock-sel = /bits/ 32 <2>; // 0: FPGA freq, 2(or any other value): use bus clock(apb 100mhz)
+            clock-sel = /bits/ 32 <2>; /*0: FPGA freq, 2(or any other value): use bus clock(apb 100mhz)*/
             interrupts = <0 114 4>;
-            num-cs = <2>;
             domain = <0x0>;
-
-            spidev0_0: spidev0_0 {
-                compatible = "rohm,dh2228fv";
-                reg = <0x0>;
-                spi-max-frequency = <20000000>;
-                spi-cpol;
-                spi-cpha;
-            };
-
-            spidev0_1: spidev0_1 {
-                compatible = "rohm,dh2228fv";
-                reg = <0x1>;
-                spi-max-frequency = <20000000>;
-                spi-cpol;
-                spi-cpha;
-            };
         };
 
         spi1@08713000 {
             compatible = "hisilicon,hisi-spi";
-            #address-cells = <0x1>;
-            #size-cells = <0x0>;
-            ctlid = /bits/ 32 <0x1>; // not use
+            ctlid = /bits/ 32 <0x1>; /*not use*/
             reg = <0x0 0x08715000 0x0 0x1000>;
-            clock-sel = /bits/ 32 <2>; // 0: FPGA freq, 2(or any other value): use bus clock(apb 100mhz)
+            clock-sel = /bits/ 32 <2>; /*0: FPGA freq, 2(or any other value): use bus clock(apb 100mhz)*/
             interrupts = <0 139 4>;
-            num-cs = <2>;
             domain = <0x1>;
-
-            spidev1_0: spidev1_0 {
-                compatible = "rohm,dh2228fv";
-                reg = <0x0>;
-                spi-max-frequency = <20000000>;
-                spi-cpol;
-                spi-cpha;
-            };
-
-            spidev1_1: spidev1_1 {
-                compatible = "rohm,dh2228fv";
-                reg = <0x1>;
-                spi-max-frequency = <20000000>;
-                spi-cpol;
-                spi-cpha;
-            };
         };
 
-        /*
-         * spi0@08713000 {
-         *     compatible = "hisilicon,hisi-spi";
-         *     ctlid = /bits/ 32 <0x0>; // controler not use
-         *     reg = <0x0 0x08713000 0x0 0x1000>;
-         *     clock-sel = /bits/ 32 <2>; // 0: FPGA freq, 2(or any other value): use bus clock(apb 100mhz)
-         *     interrupts = <0 114 4>;
-         *     domain = <0x0>;
-         * };
-         *
-         * spi1@08713000 {
-         *     compatible = "hisilicon,hisi-spi";
-         *     ctlid = /bits/ 32 <0x1>; // not use
-         *     reg = <0x0 0x08715000 0x0 0x1000>;
-         *     clock-sel = /bits/ 32 <2>; // 0: FPGA freq, 2(or any other value): use bus clock(apb 100mhz)
-         *     interrupts = <0 139 4>;
-         *     domain = <0x1>;
-         * };
-         */
-
         pwm@08759000{
-            compatible = "hisilicon, hi1711-pwm";
+            compatible = "hisilicon, hi309x-pwm";
             reg = <0x0 0x08759000 0x0 0x1000>,
                   <0x0 0x08745000 0x0 0x1000>;/*reg0,reg1,io config*/
             interrupts = <0 115 4>,
@@ -754,7 +756,7 @@
         };
 
         localbus@08712000{
-            compatible = "hisilicon, hi1711-localbus";
+            compatible = "hisilicon, hisi-localbus";
             reg = <0x0 0x8712000 0x0 0x1000>;
             interrupts = <0x0 111 0x4>;
             domain=<0x1>;
@@ -776,13 +778,13 @@
         };
 
         mdio@08747000{
-            compatible = "hisilicon, hi1711-mdio";
+            compatible = "hisilicon, hisi-mdio";
             reg = <0x0 0x08747000 0x0 0x1000>;
             interrupts = <0x0 137 0x4>;
         };
 
         gmac@cd000000 {
-            compatible = "hisilicon, hi1711_gmac_net";
+            compatible = "hisilicon, hisi-gmac";
             reg = <0x0 0xcd00000 0x0 0x1000>,
                   <0x0 0xcd01000 0x0 0x1000>,
                   <0x0 0xcd02000 0x0 0x1000>,
@@ -876,7 +878,7 @@
         };
 
         trng@0876c000 {
-            compatible = "hisilicon, hi1711-trng";
+            compatible = "hisilicon, hisi-trng";
             reg = <0x0 0x0876c000 0x0 0x10000>;
             interrupts = <0x0 39 0x4>;
         };

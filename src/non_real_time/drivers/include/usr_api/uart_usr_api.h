@@ -2,11 +2,11 @@
 /*
  * uart user api
  *
- * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2026. All rights reserved.
  */
 
-#ifndef _UART_HI1711_H
-#define _UART_HI1711_H
+#ifndef _UART_USR_API_H
+#define _UART_USR_API_H
 
 #define DEV_NAME   "uart_connect"
 

@@ -3,9 +3,9 @@ include $(SDK_ROOT)/Makefile.cfg
 obj-m := log_drv.o
 log_drv-objs := log.o kbox.o
 
-MODULE_MAKE=$(PWD)
+MODULE_MAKE := $(shell pwd)
 
 all:
-	make -j${COMPILE_PROCESS_NUM} -C${KERNEL_PATH} M='log' modules
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} modules -j${COMPILE_PROCESS_NUM}
 clean:
-	make   -C${KERNEL_PATH} M=${MODULE_MAKE} clean
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} clean

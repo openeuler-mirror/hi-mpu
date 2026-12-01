@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+ * Description: This file contain all reg param.
+ *
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2025-2026. All rights reserved.
+ */
+
+#ifndef HILINK_REG_DATA_H10_H
+#define HILINK_REG_DATA_H10_H
+
+#ifdef HILINK_REG_DEBUG
+#include "reg_common_handle.h"
+#include "hilink_reg_data_enum_h10.h"
+
+extern serdes_reg_s g_hilink_h10_reg[HILINK_H10_REG_FIELD_END];
+
+#define H10_DSAPI_REG_START  H10_DSAPI_CSR0_ALLf
+#define H10_DSAPI_REG_END    H10_DS_RX_DFE_TAP1_D1_SAVE_8G_APIf
+
+#define H10_CSAPI_REG_START  H10_CSAPI_CSR0_ALLf
+#define H10_CSAPI_REG_END    H10_CS_DEAD_LOOP_COUNTER_APIf
+
+#define H10_TOPAPI_REG_START    H10_TOPAPI_CSR0_ALLf
+#define H10_TOPAPI_REG_END      H10_DS_SLICE_COUNT_APIf
+
+#define H10_ABISTAPI_REG_START  H10_ABISTAPI_CSR0_ALLf
+#define H10_ABISTAPI_REG_END    H10_ABIST_CSR6_SPARE31TO0f
+
+#define H10_MACROAPI_REG_START  H10_MACROAPI_CSR0_ALLf
+#define H10_MACROAPI_REG_END    H10_API_PIN_EN_BYPASSf
+
+#define H10_MACROAPI_REG_START2 H10_MACROAPI_CSR10_ALLf
+#define H10_MACROAPI_REG_END2   H10_API_ETH_PLL_CFG6f
+
+#define H10_CS_REG_START        H10_CS_CSR0_ALLf
+#define H10_CS_REG_END          H10_PLLB_LLD_DIFF_FREQf
+
+#define H10_CP_REG_START        H10_CP_CSR0_ALLf
+#define H10_CP_REG_END          H10_TOP_ITFMG_CURR_MASTERf
+
+#define H10_TX_REG_START        H10_TX_CSR0_ALLf
+#define H10_TX_REG_END          H10_TXTX_AUX_PWRDNBf
+
+#define H10_RX_REG_START        H10_RX_CSR0_ALLf
+#define H10_RX_REG_END          H10_RX_DIG_SPARE1f
+
+#else
+#include "hilink_reg_data_macro_h10.h"
+
+#define H10_DSAPI_REG_START  H10_DSAPI_CSR0r
+#define H10_DSAPI_REG_END    H10_DSAPI_CSR7r
+
+#define H10_CSAPI_REG_START  H10_CSAPI_CSR0r
+#define H10_CSAPI_REG_END    H10_CSAPI_CSR2r
+
+#define H10_TOPAPI_REG_START    H10_TOPAPI_CSR0r
+#define H10_TOPAPI_REG_END      H10_TOPAPI_CSR1r
+
+#define H10_ABISTAPI_REG_START  H10_ABISTAPI_CSR0r
+#define H10_ABISTAPI_REG_END    H10_ABISTAPI_CSR6r
+
+#define H10_MACROAPI_REG_START  H10_MACROAPI_CSR0r
+#define H10_MACROAPI_REG_END    H10_MACROAPI_CSR1r
+
+#define H10_MACROAPI_REG_START2 H10_MACROAPI_CSR10r
+#define H10_MACROAPI_REG_END2   H10_MACROAPI_CSR19r
+
+#define H10_CS_REG_START        H10_CS_CSR0r
+#define H10_CS_REG_END          H10_CS_CSR127r
+
+#define H10_CP_REG_START        H10_CP_CSR0r
+#define H10_CP_REG_END          H10_CP_CSR40r
+
+#define H10_TX_REG_START        H10_TX_CSR0r
+#define H10_TX_REG_END          H10_TX_CSR44r
+
+#define H10_RX_REG_START        H10_RX_CSR0r
+#define H10_RX_REG_END          H10_RX_CSR70r
+
+#endif
+
+#endif

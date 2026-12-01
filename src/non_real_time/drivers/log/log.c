@@ -2,7 +2,7 @@
 /*
  * kernel general log description
  *
- * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2026. All rights reserved.
  */
 
 #include <linux/init.h>
@@ -39,11 +39,12 @@ int g_sdk_log_level = LOG_PRINT;
 static struct proc_dir_entry *g_sdk_log_dir = NULL;
 static const struct proc_dir_entry *g_sdk_log_level_file = NULL;
 
-void log_kproc(int level, const char *func_name, int line, const char *format, ...)
+void log_kproc(int level, const char *funcName, int line, const char *format, ...)
 {
-    va_list vptr;
+    va_list vptr; /* 不用初始化，下面的va_start会完成 */
 
-    if (!func_name || !format) {
+    if (!funcName || !format) {
+        printk("log kproc failed, invalid param:%u %u\n", !!funcName, !!format);
         return;
     }
 
@@ -52,15 +53,16 @@ void log_kproc(int level, const char *func_name, int line, const char *format, .
     }
 
     va_start(vptr, format);
-
-    /* The value 1 indicates that the printk mode is used. */
-    kbox_log_arglist(-1, func_name, line, format, vptr);
-
-    if (level == LOG_EMERG) {
-        kbox_log_arglist(KBOX_EMERG, func_name, line, format, vptr);
-    }
-
+    /* -1表示使用printk方式打印 */
+    kbox_log_arglist(-1, funcName, line, format, vptr);
     va_end(vptr);
+
+    /* LOG_EMERG级别的日志，将日志打印到kbox emergency分区 */
+    if (level == LOG_EMERG) {
+        va_start(vptr, format);
+        kbox_log_arglist(KBOX_EMERG, funcName, line, format, vptr);
+        va_end(vptr);
+    }
 }
 EXPORT_SYMBOL(log_kproc);
 
@@ -85,8 +87,8 @@ static ssize_t sdk_log_level_write(struct file *filp, const char __user *buff, s
             return -EFAULT;
         }
 
-        if ((unsigned int)level <= 4) {
-            g_sdk_log_level = (unsigned int)level - 0;
+        if (level >= '0' && level <= '4') {
+            g_sdk_log_level = (int)level - '0';
         } else {
             return -EINVAL;
         }

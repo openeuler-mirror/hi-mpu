@@ -1,0 +1,354 @@
+#!/bin/bash
+set -x
+PWD=`pwd`
+WORKING_DIR=$PWD
+BUILD_SIGN_DIR=$PWD/../..
+OPEN_SOURCE=$PWD/../../../../open_source
+source $BUILD_SIGN_DIR/common
+source $BUILD_SIGN_DIR/bsbc_img_head
+source $BUILD_SIGN_DIR/../version_5.10
+
+#
+# CMS_ROOT_CERT_HASH_OFF is stationary offset in l1fw.bin, this offset value could change by modify file secure_l1fw.lds before compile l1fw
+# CMS_ROOT_CERT_HASH_SIZE could not be changed
+#
+CMS_ROOT_CERT_HASH_OFF=512
+CMS_ROOT_CERT_HASH_SIZE=32
+
+check_sys_tools
+#
+# Generate binary file for signature
+# $1: Input binary file (used for calculate hash using sha256sum).e.g: l0fw.bin , l1fw.bin, u-boot.bin
+#
+if [ "$#" != 2 ]
+then
+	log_error "$0 input_file"
+	exit 1
+fi
+
+is_file_exist $1
+if [ "$?" != "0" ]
+then
+	log_error "Need firmware binary file"
+	exit 1
+fi
+
+is_file_exist $2
+if [ "$?" != "0" ]
+then
+	log_error "Need a firmware config file"
+	exit 1
+fi
+source $PWD/$2
+
+#$1 secure_version
+function is_secure_version_valid()
+{
+	if [ "$1" == "0" ]
+	then
+		log_error "secure_version cannot be 0"
+		exit 1
+	fi
+
+	if [ $1 -gt 17 ]
+	then
+		log_error "secure_version cannot be greater than 17"
+		exit 1
+	fi
+}
+
+function get_fw_secure_version()
+{
+	case $1 in
+		"l0fw")
+			echo $L0FW_SECURE_VERSION
+		;;
+		"l1fw")
+			echo $L1FW_SECURE_VERSION
+		;;
+		"u-boot")
+			echo $UBOOT_SECURE_VERSION
+		;;
+		"hiboot")
+			echo $UBOOT_SECURE_VERSION
+		;;
+		*)
+			log_error "get_fw_secure_version: unsupported fw type - $1!"
+			exit 1
+		;;
+	esac
+}
+
+function get_fw_secver_revoke_mask_low()
+{
+	case $1 in
+		"l0fw")
+			echo $L0FW_SECVER_REVOKE_MASK_LOW
+		;;
+		"l1fw")
+			echo $L1FW_SECVER_REVOKE_MASK_LOW
+		;;
+		"u-boot")
+			echo $UBOOT_SECVER_REVOKE_MASK_LOW
+		;;
+		"hiboot")
+			echo $UBOOT_SECVER_REVOKE_MASK_LOW
+		;;
+		*)
+			log_error "get_fw_secver_revoke_mask: unsupported fw type - $1!"
+			exit 1
+		;;
+	esac
+}
+
+function get_fw_secver_revoke_mask_high()
+{
+	case $1 in
+		"l0fw")
+			echo $L0FW_SECVER_REVOKE_MASK_HIGH
+		;;
+		"l1fw")
+			echo $L1FW_SECVER_REVOKE_MASK_HIGH
+		;;
+		"u-boot")
+			echo $UBOOT_SECVER_REVOKE_MASK_HIGH
+		;;
+		"hiboot")
+			echo $UBOOT_SECVER_REVOKE_MASK_HIGH
+		;;
+		*)
+			log_error "get_fw_secver_revoke_mask: unsupported fw type - $1!"
+			exit 1
+		;;
+	esac
+}
+
+#$1 file name
+function fill_cms_root_cert_hash_to_l1fw()
+{
+	log_info "Fill cms root cert hash to $1"
+
+	CMS_ROOT_CERT_HASH_BIN=cms_root_cert_hash.bin
+	HASH_END_OFF=$(($CMS_ROOT_CERT_HASH_OFF+$CMS_ROOT_CERT_HASH_SIZE*2))
+	#Generate cms root cert hash for Binary file
+    echo "cal sign cms uboot cert hash"
+if [ $CODE_SIGN_ALG == "20002000" ]
+then
+    CMS_ROOT_CERT_G1_BIN=$BUILD_SIGN_DIR/host_cms_root_cert_sm2.bin
+    CMS_ROOT_CERT_G2_BIN=$BUILD_SIGN_DIR/host_cms_root_cert_sm2.bin
+	CERT_HASH_G1=`./../gmssl/bin/gmssl sm3 -in $CMS_ROOT_CERT_G1_BIN | cut -d' ' -f1`
+	CERT_HASH_G2=`./../gmssl/bin/gmssl sm3 -in $CMS_ROOT_CERT_G2_BIN | cut -d' ' -f1`
+else
+    CMS_ROOT_CERT_G1_BIN=$BUILD_SIGN_DIR/host_cms_root_cert_g1.bin
+    CMS_ROOT_CERT_G2_BIN=$BUILD_SIGN_DIR/host_cms_root_cert_g2.bin
+	CERT_HASH_G1=`sha256sum -b $CMS_ROOT_CERT_G1_BIN | cut -d' ' -f1`
+	CERT_HASH_G2=`sha256sum -b $CMS_ROOT_CERT_G2_BIN | cut -d' ' -f1`
+fi
+	echo $CERT_HASH_G1 > cms_root_cert_hash
+	echo $CERT_HASH_G2 >> cms_root_cert_hash
+	rm -f $CMS_ROOT_CERT_HASH_BIN
+	hex2bin cms_root_cert_hash $CMS_ROOT_CERT_HASH_BIN
+	hexdump -v -C $CMS_ROOT_CERT_HASH_BIN
+	cp $1 "$1".bk
+	dd if=$CMS_ROOT_CERT_HASH_BIN of=$1 bs=1 seek=$CMS_ROOT_CERT_HASH_OFF
+	dd if="$1".bk of=$1 bs=1 seek=$HASH_END_OFF skip=$HASH_END_OFF
+	rm -f "$1".bk cms_root_cert_hash
+}
+
+export PREFIX=`echo $1 | cut -d'.' -f1`
+export OUTPUT_BIN=${PREFIX}_hash_sign.bin
+
+function build_image_desc()
+{
+    SECURE_VERSION=`get_fw_secure_version $PREFIX`
+    SECVER_REVOKE_MASK_LOW=`get_fw_secver_revoke_mask_low $PREFIX`
+    SECVER_REVOKE_MASK_HIGH=`get_fw_secver_revoke_mask_high $PREFIX`
+    is_secure_version_valid $SECURE_VERSION
+    if [ "$?" != "0" ]
+    then
+        log_error "Invalid secure version!"
+        exit -1
+    fi
+
+    rm -f $OUTPUT_BIN
+
+    #Append secure version to output bin
+    printf "%02x000000%02x%02x00000000000000000000" $SECURE_VERSION $SECVER_REVOKE_MASK_LOW $SECVER_REVOKE_MASK_HIGH | xxd -r -p > $OUTPUT_BIN
+
+    #Append CODE_SIGN_ALG to output bin
+    bin_mod $OUTPUT_BIN 8 4 $CODE_SIGN_ALG > /dev/null
+
+    #Reserved
+    hex_byte_str=`u32_to_hex_byte_array 0`
+    bin_mod $OUTPUT_BIN 12 4 $hex_byte_str > /dev/null
+
+    #Append CODE_HASH_ALG to output bin
+    tmp=${CODE_SIGN_ALG:0:4}
+    hex_byte_str=$(printf "%s0000" "$tmp")
+    bin_mod $OUTPUT_BIN 16 4 $hex_byte_str > /dev/null
+
+    #Generate Hash for Binary file
+    if [ $hex_byte_str == "04000000" ]
+    then
+        CODE_HASH=`sha512sum -b $FW_CODE_FILE | cut -d' ' -f1`
+    elif [ $hex_byte_str == "00000000" ]
+    then
+        CODE_HASH='sha256sum -b $FW_CODE_FILE | cut -d' ' -f1'
+    elif [ $hex_byte_str == "20000000" ]
+    then
+        CODE_HASH=`./../gmssl/bin/gmssl sm3 -in $FW_CODE_FILE | cut -d' ' -f1`
+    else
+        log_error "Invalid hash algorithm"
+        exit -1
+    fi
+    echo $CODE_HASH > code_hash
+    hex2bin code_hash .staging.bin
+    if [ $hex_byte_str != "04000000" ]; then
+        bin_mod_fill_0xff .staging.bin 32 32
+    fi
+    cat .staging.bin >> $OUTPUT_BIN
+    cat decrypt_info.bin >> $OUTPUT_BIN
+    hexdump -v -C $OUTPUT_BIN
+
+    clean_staging_files
+}
+
+function build_decrypt_info()
+{
+    rm -f decrypt_info.bin
+    touch decrypt_info.bin
+    if echo $2 | grep -q "aes" || echo $2 | grep -q "sm4"; then
+        #Pbkdf2 iteration count
+        PBKDF_ITER=10000
+        #IRK1 content, Pbkdf2 input password
+        password=""
+        #Pbkdf2 salt
+        gcm_256_salt=""
+
+        #EncryptFlag
+        hex_byte_str=`u32_to_hex_byte_array $((0x5aa55aa5))`
+        bin_mod decrypt_info.bin 0 4 $hex_byte_str
+
+        #EncryptAlg
+        hex_byte_str=`u32_to_hex_byte_array $ENCRYPT_ALG`
+        bin_mod decrypt_info.bin 4 4 $hex_byte_str
+
+        #Reserved
+        hex_byte_str=`u32_to_hex_byte_array 0`
+        bin_mod decrypt_info.bin 8 4 $hex_byte_str
+
+        #IterationCnt
+        hex_byte_str=`u32_to_hex_byte_array $PBKDF_ITER`
+        bin_mod decrypt_info.bin 12 4 $hex_byte_str
+
+        cd ..
+        tar -zxvf ../../../open_source/gmssl.tar.gz
+        cd $WORKING_DIR
+
+        export iv=$(./../gmssl/bin/gmssl rand -hex -outlen 12)
+        export aad=$(./../gmssl/bin/gmssl rand -hex -outlen 16)
+
+        if [ $ENCRYPT_ALG == "2" ]; then
+            #Pbkdf2 sh256 der 32 bytes key
+            key_id=a0eeon-1357H-1AES2ef-d8d-3000sym
+            enc_firmware_path=en_rsa_final_$1
+            tag_path=tag.bin
+        else
+            #Pbkdf2 sm3 derived length is 32 bytes, only select the first 16 bytes
+            key_id=a0eeon-222eH-1SM42ee-52d-c000sym
+            enc_firmware_path=en_sm2_final_$1
+            tag_path=tag.bin
+        fi
+
+        echo -n $iv | xxd -r -p | base64 > base64_iv.txt
+        echo -n $aad | xxd -r -p | base64 > base64_aad.txt
+        base64 $1 -w 0 > base64_firmware.txt
+
+        set +x
+        response=$(
+            #在该位置做文件的加密，但是当前没有做实际的加密动作，加密的参考例子如下：
+            # curl -X POST "http://" \
+            # -F "key_id=$key_id" \
+            # -F "base64_iv=@base64_iv.txt" \
+            # -F "base64_aad=@base64_aad.txt" \
+            # -F "base64_firmware=@base64_firmware.txt"
+            )
+
+        errCode=$(echo "$response" | jq -r '.errCode')
+        set -x
+        if [ "$errCode" -ne 0 ]; then
+            errMsg=$(echo "$response" | jq -r '.errMsg')
+            echo "Error $errCode occurred: $errMsg"
+            exit 1
+        fi
+        set +x
+        base64_enc_firmware=$(echo "$response" | jq -r '.base64_enc_firmware')
+        base64_tag=$(echo "$response" | jq -r '.base64_tag')
+        echo -n "$base64_enc_firmware" > base64_msg.txt
+        echo -n "$base64_tag" > base64_tag.txt
+        set -x
+        base64 -d base64_msg.txt > "$enc_firmware_path"
+        base64 -d base64_tag.txt > "$tag_path"
+
+        #DeriveSalt
+        echo $gcm_256_salt > enc_salt_file.tmp
+        hex2bin enc_salt_file.tmp enc_salt_file
+        bin_mod_file decrypt_info.bin 16 32 enc_salt_file
+
+        #EncryptIV
+        echo $iv > enc_iv_file.tmp
+        hex2bin enc_iv_file.tmp enc_iv_file
+        bin_mod_file decrypt_info.bin 48 12 enc_iv_file
+
+        #EncryptTag
+        bin_mod_file decrypt_info.bin 64 16 tag.bin
+
+        #EncryptAAD
+        echo $aad > enc_aad_file.tmp
+        hex2bin enc_aad_file.tmp enc_aad_file
+        bin_mod_file decrypt_info.bin 80 16 enc_aad_file
+
+        #Reserved
+        extend_file_with_zero decrypt_info.bin 76
+
+        rm -f enc_salt_file*
+        rm -f enc_iv_file*
+        rm -f enc_aad_file*
+        rm -f base64_*.txt
+    else
+        extend_file_with_zero decrypt_info.bin 172
+    fi
+    hexdump -v -C decrypt_info.bin
+}
+
+function build_bsbc_bin()
+{
+    log_info "Generated Binary for code signature:"
+    if [ "$PREFIX" == "l0fw" ]
+    then
+        #Bsbc rsa ImgDesc send to signature center
+        dd if=/dev/zero of=bsbc_rsa.bin.tmp bs=1 count=9728
+        bsbc_com_header_fill "bsbc_rsa.bin.tmp"
+        bsbc_img_desc_fill "bsbc_rsa.bin.tmp" $((0x2480)) $1
+        dd if=bsbc_rsa.bin.tmp of=bsbc_rsa_img_desc.bin bs=1 skip=$((0x2480)) count=384
+        rm -f bsbc_rsa.bin.tmp
+    fi
+}
+
+if [ "$PREFIX" == "l1fw" ]
+then
+    fill_cms_root_cert_hash_to_l1fw $1
+    #78k offset
+    echo "lzma_to_src_off 79872!"
+    sh ../../lzma_sub_gen.sh $1 $1 79872 || {
+    echo "Error: lzma failed, the file is too big"
+    exit -1
+}
+fi
+build_decrypt_info $@
+# cms格式不需要镜像描述
+if [[ "$2" != *"cms"* ]]
+then
+build_image_desc $@
+build_bsbc_bin $@
+fi

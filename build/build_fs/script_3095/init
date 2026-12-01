@@ -1,0 +1,378 @@
+#!/bin/sh
+
+# mount /proc /sys
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+
+# ===== 通过设备树判断是否为安全启动 =====
+# 默认值设为1：非uboot启动（节点不存在）时，默认认为是安全启动
+IS_SECURE_BOOT=1
+
+if [ -e /sys/firmware/devicetree/base/boot_core/secure ]; then
+    # 节点存在，说明是uboot启动，根据设备树属性值判断
+    read SECURE_VALUE < /sys/firmware/devicetree/base/boot_core/secure
+    if [ "$SECURE_VALUE" = "1" ]; then
+        IS_SECURE_BOOT=1
+    else
+        IS_SECURE_BOOT=0
+    fi
+fi
+# 节点不存在时，保持默认值 IS_SECURE_BOOT=1
+
+#挂载ko
+echo 0 > /proc/sys/kernel/printk
+insmod /lib/net/ksecurec.ko
+insmod /lib/net/log_drv.ko
+insmod /lib/net/comm_drv.ko
+insmod /lib/net/io_config_drv.ko
+insmod /lib/net/devmem_drv.ko
+insmod /lib/net/usb-common.ko
+insmod /lib/net/udc-core.ko
+insmod /lib/net/configfs.ko
+insmod /lib/net/libcomposite.ko
+insmod /lib/net/mmc_core.ko
+insmod /lib/net/mmc_block.ko
+sleep 2
+insmod /lib/net/emmc_drv.ko
+sleep 2
+/sbin/mdev -s
+
+ensure_partition_exists() {
+    local device="/dev/mmcblk0"
+    local partition="${device}p1"
+    
+    if [ -e "$partition" ]; then
+        return 0
+    fi
+
+    (
+        echo o
+        echo n
+        echo p
+        echo 1
+        echo 144
+        echo +768M
+        echo w
+    ) | fdisk "$device"
+
+    if [ $? -ne 0 ]; then
+        exit 1
+    fi
+
+    sleep 2
+
+    if [ ! -e "$partition" ]; then
+        exit 1
+    fi
+
+    mkfs.ext4 -F "$partition"
+
+    if [ $? -ne 0 ]; then
+        exit 1
+    fi
+
+    return 0
+}
+
+# ===== 非安全启动：使用简单挂载脚本 =====
+if [ $IS_SECURE_BOOT -eq 0 ]; then
+    echo "[INIT] NON-SECURE BOOT MODE detected"
+
+    # 确保分区存在
+    ensure_partition_exists
+
+    # mount partitions
+    mkdir -p /mnt/newroot
+    umount /dev/mmcblk0p1
+    mount -t ext4 /dev/mmcblk0p1 /mnt/newroot -o ro
+
+    if [ $? -ne 0 ]; then
+        echo "Mount failed, skipping switch_root."
+    else
+        umount /proc
+        umount /sys
+        exec /sbin/switch_root /mnt/newroot /sbin/init
+    fi
+    exit 0
+fi
+
+# ===== 安全启动：保持原有overlayfs逻辑 =====
+echo "[INIT] SECURE BOOT MODE detected"
+
+# 确保分区存在
+ensure_partition_exists
+
+# 等待GP分区出现
+loop_cnt=0
+timeout=20
+while [ $loop_cnt -lt $timeout ]; do
+    if [ -e /dev/mmcblk0gp0 ] && [ -e /dev/mmcblk0gp1 ] && [ -e /dev/mmcblk0gp2 ]; then
+        echo "All GP partitions detected: gp0, gp1, gp2"
+        break
+    fi
+
+    loop_cnt=$((loop_cnt + 1))
+    sleep 1
+done
+
+if [ $loop_cnt -ge $timeout ]; then
+    echo "GP device timeout in secure boot mode"
+    exit 1
+fi
+
+# 通过设备树链接分区
+link_emmc_part_devname()
+{
+    part_id=$(cat /proc/device-tree/nvm_part/$1)
+    real_devname="/dev/mmcblk0gp${part_id}"
+
+    rm -f /dev/nvm_$1
+    ln -s ${real_devname} /dev/nvm_$1
+}
+
+link_emmc_part_devname active
+link_emmc_part_devname gold
+link_emmc_part_devname temp
+
+ACTIVE_DEV="/dev/nvm_active"
+GOLD_DEV="/dev/nvm_gold"
+MOUNT_OPTIONS="ro,noload"
+
+DATA_DEV="/dev/mmcblk0p1"
+mkdir -p /mnt/data
+
+if ! mount -t ext4 -o rw "$DATA_DEV" /mnt/data; then
+    echo "Primary data mount failed, attempting fallback..."
+fi
+echo "Data partition mounted successfully: $DATA_DEV"
+
+# ===== Protected Files Configuration =====
+CONFIG_FILE="/mnt/data/protected_files.conf"
+
+ensure_protected_config_exists() {
+    if [ -f "$CONFIG_FILE" ]; then
+        echo "[INIT] Protected files configuration already exists: $CONFIG_FILE"
+        return 0
+    fi
+
+    echo "[INIT] Creating default protected files configuration: $CONFIG_FILE"
+    mkdir -p "$(dirname "$CONFIG_FILE")"
+
+    cat > "$CONFIG_FILE" << 'EOF'
+# Protected Files Configuration
+# This file defines files and directories that should be preserved during system upgrades
+# Files under /mnt/data/overlay/upper with these paths will NOT be deleted during upgrade
+#
+# Configuration Rules:
+# 1. One file/directory path per line, relative to /mnt/data/overlay/upper
+# 2. Path format: etc/network/interfaces (do NOT include /mnt/data/overlay/upper prefix)
+# 3. Wildcards supported: etc/ssh/ssh_host_*
+# 4. Lines starting with # are comments, empty lines are ignored
+# 5. Paths must be relative, cannot contain .. or /
+#
+# Example Configuration:
+# etc/network/interfaces
+# etc/resolv.conf
+# etc/hostname
+# etc/ssh/sshd_config
+# etc/ssh/ssh_host_*
+# var/log/important.log
+# etc/myapp/
+# etc/nginx/conf.d/
+#
+# Important Notes:
+# 1. Ensure paths are correct - incorrect paths will cause protection to fail
+# 2. Avoid protecting system core files to prevent stability issues
+# 3. This file is auto-created, edit manually to add your protected files
+# 4. Changes take effect on next system upgrade, no reboot required
+#
+# Default protected items (modify according to your needs):
+etc/network/interfaces
+etc/resolv.conf
+etc/hostname
+etc/ssh/
+var/log/
+EOF
+
+    chmod 644 "$CONFIG_FILE"
+    echo "[INIT] Default configuration created successfully"
+    return 0
+}
+
+# 确保配置文件存在（关键步骤：无论是否有升级标志都要执行）
+ensure_protected_config_exists
+
+# 获取目录路径的函数（替代dirname）
+get_dirname() {
+    path="$1"
+    # 如果路径以/结尾，先去掉结尾的/
+    path=$(echo "$path" | sed 's|/$||')
+    
+    # 如果没有/，返回当前目录
+    case "$path" in
+        */*)
+            # 移除最后一个/及其后面的内容
+            echo "$path" | sed 's|/[^/]*$||'
+            ;;
+        *)
+            echo "."
+            ;;
+    esac
+}
+
+# 处理系统升级清理逻辑
+if [ -f /mnt/data/overlay/system/clean_overlay.flag ]; then
+    echo "[INIT] System upgrade detected - processing overlay cleanup"
+
+    # 配置文件已确保存在，直接读取处理
+    echo "[INIT] Protected files configuration found: $CONFIG_FILE"
+
+    # 创建临时备份目录
+    TEMP_BACKUP_DIR="/mnt/data/temp_backup"
+    mkdir -p "$TEMP_BACKUP_DIR"
+
+    # 备份配置文件中指定的文件
+    echo "[INIT] Backing up protected files..."
+    protected_count=0
+    skipped_count=0
+
+    while IFS= read -r path; do
+        # 跳过空行和注释
+        [ -z "$path" ] && continue
+        echo "$path" | grep -q "^#" >/dev/null 2>&1 && continue
+
+        # 去除前后空格
+        path=$(echo "$path" | sed 's/^[ \t]*//;s/[ \t]*$//')
+
+        # 跳过无效路径
+        echo "$path" | grep -qE "\.\.|^/|\\\$|^\.\$|^\.\./" >/dev/null 2>&1 && continue
+
+        source_path="/mnt/data/overlay/upper/$path"
+        backup_path="$TEMP_BACKUP_DIR/$path"
+
+        if [ -e "$source_path" ]; then
+            # 使用自定义函数获取目录路径
+            backup_dir=$(get_dirname "$backup_path")
+            mkdir -p "$backup_dir"
+
+            # 简化复制操作，避免使用-a参数
+            if [ -d "$source_path" ]; then
+                mkdir -p "$backup_path"
+                cp -r "$source_path"/* "$backup_path"
+            else
+                mkdir -p "$(get_dirname "$backup_path")"
+                cp "$source_path" "$backup_path"
+            fi
+            
+            echo "[INIT]   ✓ Backed up: $path"
+            protected_count=$((protected_count + 1))
+        else
+            echo "[INIT]   ⚠ File not found: $path (skipped)"
+            skipped_count=$((skipped_count + 1))
+        fi
+    done < "$CONFIG_FILE"
+
+    echo "[INIT] Backup completed: $protected_count files backed up, $skipped_count files skipped"
+
+    # 清理 overlay 目录
+    echo "[INIT] Cleaning overlay directories..."
+    rm -rf /mnt/data/overlay/upper
+    rm -rf /mnt/data/overlay/work
+
+    # 重新创建目录结构
+    mkdir -p /mnt/data/overlay/upper
+    mkdir -p /mnt/data/overlay/work
+
+    # 恢复备份的文件
+    if [ $protected_count -gt 0 ]; then
+        echo "[INIT] Restoring protected files..."
+        restore_count=0
+
+        while IFS= read -r path; do
+            [ -z "$path" ] && continue
+            echo "$path" | grep -q "^#" >/dev/null 2>&1 && continue
+
+            path=$(echo "$path" | sed 's/^[ \t]*//;s/[ \t]*$//')
+            echo "$path" | grep -qE "\.\.|^/|\\\$|^\.\$|^\.\./" >/dev/null 2>&1 && continue
+            
+            backup_path="$TEMP_BACKUP_DIR/$path"
+            restore_path="/mnt/data/overlay/upper/$path"
+
+            if [ -e "$backup_path" ]; then
+                restore_dir=$(get_dirname "$restore_path")
+                mkdir -p "$restore_dir"
+
+                # 简化复制操作
+                if [ -d "$backup_path" ]; then
+                    mkdir -p "$restore_path"
+                    cp -r "$backup_path"/* "$restore_path"
+                else
+                    mkdir -p "$(get_dirname "$restore_path")"
+                    cp "$backup_path" "$restore_path"
+                fi
+
+                echo "[INIT]   ✓ Restored: $path"
+                restore_count=$((restore_count + 1))
+            fi
+        done < "$CONFIG_FILE"
+
+        echo "[INIT] Restore completed: $restore_count files restored"
+    fi
+
+    # 清理临时备份目录
+    rm -rf "$TEMP_BACKUP_DIR"
+
+    # 删除升级标志
+    rm -f /mnt/data/overlay/system/clean_overlay.flag
+    echo "[INIT] Overlay cleanup completed"
+fi
+
+# OverlayFS挂载
+mkdir -p /mnt/data/overlay
+mkdir -p /mnt/data/overlay/upper
+mkdir -p /mnt/data/overlay/work
+mkdir -p /mnt/data/overlay/system
+
+mkdir -p /mnt/lower
+mkdir -p /mnt/newroot
+
+echo "[INIT] Attempting to mount active slot..."
+if mount -t ext4 -o ${MOUNT_OPTIONS} "${ACTIVE_DEV}" /mnt/lower; then
+    echo "[INIT] Successfully mounted active slot"
+    BOOT_SLOT="active"
+else
+    echo "[INIT] Active slot mount failed, falling back to gold slot"
+
+    if mount -t ext4 -o ${MOUNT_OPTIONS} "${GOLD_DEV}" /mnt/lower; then
+        echo "[INIT] Successfully mounted gold slot"
+        BOOT_SLOT="gold"
+    else
+        echo "[INIT] Both active and gold slots mount failed"
+        exit 1
+    fi
+fi
+
+rm -rf /mnt/data/overlay/work/*
+mkdir -p /mnt/data/overlay/work
+
+echo "[INIT] Mounting overlay filesystem..."
+mount -t overlay overlay \
+-o lowerdir=/mnt/lower,upperdir=/mnt/data/overlay/upper,workdir=/mnt/data/overlay/work \
+/mnt/newroot || exit 1
+
+mkdir -p /mnt/newroot/data
+mount --bind /mnt/data /mnt/newroot/data
+
+mount -t tmpfs tmpfs /mnt/newroot/tmp
+mkdir -p /mnt/newroot/run
+mount -t tmpfs tmpfs /mnt/newroot/run
+mkdir -p /mnt/newroot/run/lock
+
+echo "${BOOT_SLOT}" > /mnt/newroot/etc/boot_slot
+
+# 清理和切换根文件系统
+echo "[INIT] Cleaning up and switching root..."
+umount /sys
+umount /proc
+exec /sbin/switch_root /mnt/newroot /sbin/init

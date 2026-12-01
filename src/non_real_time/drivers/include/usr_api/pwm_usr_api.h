@@ -16,8 +16,9 @@
 #define PWM_CMD_GET_HIGH_DUTY_RATIO _IOR(PWM_IOC_MAGIC, 3, int)
 #define PWM_CMD_SET_HIGH_DUTY_RATIO _IOW(PWM_IOC_MAGIC, 4, int)
 #define PWM_CMD_ENABLE_RESET_SPEED  _IOW(PWM_IOC_MAGIC, 5, int)
+#define PWM_CMD_RESET               _IOW(PWM_IOC_MAGIC, 18, int)
 
-#define PWM_CMD_MAXNR (5)
+#define PWM_CMD_MAXNR (18)
 
 typedef struct {
     u32 channel_id;

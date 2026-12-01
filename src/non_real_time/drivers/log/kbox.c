@@ -2,7 +2,7 @@
 /*
  * kbox external interface
  *
- * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2026. All rights reserved.
  */
 
 #include <linux/init.h>
@@ -18,6 +18,7 @@
 #include <linux/securec.h>
 
 #include "log_api.h"
+#include "kbox.h"
 
 #define KBOX_MSGHDR_LEN     96  /* Maximum length of the KBOX log header */
 #define KBOX_MSGBDY_LEN     152 /* Maximum length of the KBOX log body */
@@ -25,8 +26,8 @@
 #define KBOX_TASKNAME_LEN   32  /* Maximum length of the task name */
 #define KBOX_TIMESTAMP_LEN  32  /* Maximum length of the timestamp */
 
-#define kbox_array_size(arr)    (sizeof(arr) / sizeof((arr)[0]))
-#define kbox_type_custom(type)  ((unsigned int)(type) < kbox_array_size(g_kbox_region))
+#define KBOX_ARRAY_SIZE(arr)    (sizeof(arr) / sizeof((arr)[0]))
+#define kbox_type_custom(type)  ((unsigned int)(type) < KBOX_ARRAY_SIZE(g_kbox_region))
 
 static struct kbox_region g_kbox_region[] = {
     [KBOX_COUNTER] = {
@@ -41,6 +42,12 @@ static struct kbox_region g_kbox_region[] = {
         .mod = THIS_MODULE,
         .rfd = -1,
     },
+    [KBOX_DUMP] = {
+        .name = "dfx_dump",
+        .size = 0x100000, /* 1M */
+        .mod = THIS_MODULE,
+        .rfd = -1,
+    },
 };
 
 static void kbox_msg_write(enum kbox_type type, const char *msg, int msg_len)
@@ -49,7 +56,9 @@ static void kbox_msg_write(enum kbox_type type, const char *msg, int msg_len)
     struct kbox_region *kbox = NULL;
 
     if (!kbox_type_custom(type)) {
-        printk("%s", msg);
+        if (msg) {
+            printk("%s", msg);
+        }
         return;
     }
 
@@ -67,7 +76,7 @@ static void kbox_msg_write(enum kbox_type type, const char *msg, int msg_len)
     }
 }
 
-void kbox_msg_arglist(enum kbox_type type, const char *format, va_list arglist)
+static void kbox_msg_arglist(enum kbox_type type, const char *format, va_list arglist)
 {
     char msg[KBOX_MSGBDY_LEN] = {0};
     int ret;
@@ -79,7 +88,7 @@ void kbox_msg_arglist(enum kbox_type type, const char *format, va_list arglist)
 
 void kbox_msg(enum kbox_type type, const char *format, ...)
 {
-    va_list vptr;
+    va_list vptr; /* 不用初始化，下面的va_start会完成 */
 
     if (!format) {
         return;
@@ -97,7 +106,7 @@ static int kbox_log_date(char *date, const unsigned int data_len)
 
     rtc_time64_to_tm(kbox_ktime_get_real_seconds(), &tm_local);
     return snprintf_s(date, data_len, data_len - 1, "%4d-%02d-%02d %02d:%02d:%02d",
-                      tm_local.tm_year + 1900, // add 1900
+                      tm_local.tm_year + 1900, /* 1900年 */
                       tm_local.tm_mon + 1, tm_local.tm_mday,
                       tm_local.tm_hour, tm_local.tm_min,
                       tm_local.tm_sec);
@@ -111,7 +120,9 @@ static int kbox_log_header(char *buffer, unsigned int length, const char *funcna
     int ret;
 
     seq_num++;
-    kbox_log_date(timestamp, sizeof(timestamp));
+    if (kbox_log_date(timestamp, sizeof(timestamp)) < 0) {
+        return -EFAULT;
+    }
 
     if (in_interrupt()) {
         ret = strncpy_s(taskname, sizeof(taskname),  "ISR", sizeof(taskname) - 1);
@@ -137,15 +148,20 @@ void kbox_log_arglist(enum kbox_type type, const char *funcname, int line,
     char body[KBOX_MSGBDY_LEN] = {0};
     int ret;
 
+    if (!funcname || !format) {
+        printk("********invalid log param********\n");
+        return;
+    }
+
     ret = kbox_log_header(hdr, sizeof(hdr), funcname, line);
     if (ret < 0) {
-        printk("********kbox droped********\n");
+        printk("********kbox droped, log header failed********\n");
         return;
     }
 
     ret = vsnprintf_s(body, sizeof(body), sizeof(body) - 1, format, arglist);
     if (ret < 0) {
-        printk("********kbox droped********\n");
+        printk("********kbox droped, copy msg body failed********\n");
         return;
     }
 
@@ -153,11 +169,12 @@ void kbox_log_arglist(enum kbox_type type, const char *funcname, int line,
     ret = min_t(int, sizeof(msg), ret);
     kbox_msg_write(type, msg, ret);
 }
+EXPORT_SYMBOL(kbox_log_arglist);
 
 void kbox_log(enum kbox_type type, const char *funcname, int line,
               const char *format, ...)
 {
-    va_list vptr;
+    va_list vptr; /* 不用初始化，下面的va_start会完成 */
 
     if (!funcname || !format) {
         return;
@@ -176,11 +193,10 @@ void kbox_init(void)
     unsigned int i;
     int rfd;
 
-    for (i = 0; i < kbox_array_size(g_kbox_region); i++) {
+    for (i = 0; i < KBOX_ARRAY_SIZE(g_kbox_region); i++) {
         kbox = &g_kbox_region[i];
         kb = *kbox;
         rfd = kbox_register_region(kb);
         kbox->rfd = rfd;
     }
 }
-

@@ -9,14 +9,18 @@
 #define __TIMER_CORE_H__
 
 #include "timer.h"
+
+#define TIMER_REG_ADDR(hitimer, offset) (void *)(((uintptr_t)((hitimer)->virt_base)) + (offset))
+#define TIMER_DEFAULT_VAL 0xDEADBEEF
+
 /* Timer core mgmt API */
-extern void hitimer_init(struct hisi_timer *hitimer, u32 timer_id);
+extern s32 hitimer_init(struct hisi_timer *hitimer, u32 timer_id);
 extern void hitimer_deinit(struct hisi_timer *hitimer);
-extern s32 hitimer_setup_device(struct hisi_timer *hitimer, s32 v_irq, phys_addr_t phys_base,
-                                unsigned long phys_size, u32 clk_sel);
+extern s32 hitimer_setup_device(struct platform_device *pdev, struct hisi_timer *hitimer,
+                                struct hisi_timer_of_cfg *cfg);
 extern s32 hitimer_close_device(struct hisi_timer *hitimer);
 extern s32 hitimer_reference(struct hisi_timer *hitimer, const char *module_name);
 extern s32 hitimer_unreference(struct hisi_timer *hitimer, const char *module_name);
-extern s32 hitimer_query_reference(struct hisi_timer *hitimer, u32 *is_held, char *held_module, size_t dest_max);
+extern s32 hitimer_query_reference(struct hisi_timer *hitimer, bool *is_held, char *held_module, u32 name_size);
 
 #endif /* __TIMER_CORE_H__ */

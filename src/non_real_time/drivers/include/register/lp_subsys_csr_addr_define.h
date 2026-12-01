@@ -6,27 +6,30 @@
 #ifndef __LP_SUBSYS_CSR_ADDR_DEFINE_H__
 #define __LP_SUBSYS_CSR_ADDR_DEFINE_H__
 
-#define    LP_SUBSYS_CSR_BASE_ADDR                    0x871d000
+#define    LP_SUBSYS_CSR_BASE_ADDR ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x18800000 : 0x871d000)
 
 #define LP_SUBSYS_CSR_LPSC_ADDR_SEL_OFFSET_ADDR                         0x0
-#define LP_SUBSYS_CSR_LPSC_SRST_REQ0_OFFSET_ADDR                        0x4
-#define LP_SUBSYS_CSR_LPSC_SRST_REQ1_OFFSET_ADDR                        0x8
-#define LP_SUBSYS_CSR_LPSC_SRST_REQ2_OFFSET_ADDR                        0xC
-#define LP_SUBSYS_CSR_LPSC_CLKEN_CTRL0_OFFSET_ADDR                      0x10
-#define LP_SUBSYS_CSR_LPSC_CLKEN_CTRL1_OFFSET_ADDR                      0x14
+#define LP_SUBSYS_CSR_LPSC_SRST_REQ0_OFFSET_ADDR       ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1F4 : 0x4)
+#define LP_SUBSYS_CSR_LPSC_SRST_REQ1_OFFSET_ADDR       ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x200 : 0x8)
+#define LP_SUBSYS_CSR_LPSC_SRST_REQ2_OFFSET_ADDR       ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x20C : 0xC)
+#define LP_SUBSYS_CSR_LPSC_CLKEN_CTRL0_OFFSET_ADDR     ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1B8 : 0x10)
+#define LP_SUBSYS_CSR_LPSC_CLKEN_CTRL1_OFFSET_ADDR     ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1C4 : 0x14)
+#define LP_SUBSYS_CSR_LPSC_SRST_REQ3_OFFSET_ADDR       0x218
+#define LP_SUBSYS_CSR_LPSC_SRST_REQ4_OFFSET_ADDR       0x224
+#define LP_SUBSYS_CSR_LPSC_CRG_DIV_CTRL0_ADDR                           0x14
 #define LP_SUBSYS_CSR_LPSC_CRG_DIV_CTRL_OFFSET_ADDR                     0x18
 #define LP_SUBSYS_CSR_LPSC_SPI_CTRL_OFFSET_ADDR                         0x1C
 #define LP_SUBSYS_CSR_LPSC_MDIO_SDIO_CTRL_OFFSET_ADDR                   0x20
 #define LP_SUBSYS_CSR_LPSC_SUPERIO_CTRL_OFFSET_ADDR                     0x24
 #define LP_SUBSYS_CSR_LPSC_IOM3_CTRL_OFFSET_ADDR                        0x28
-#define LP_SUBSYS_CSR_LPSC_UART_CTRL0_OFFSET_ADDR                       0x2C
-#define LP_SUBSYS_CSR_LPSC_UART_CTRL1_OFFSET_ADDR                       0x30
-#define LP_SUBSYS_CSR_LPSC_UART_SEL_OFFSET_ADDR                         0x34
+#define LP_SUBSYS_CSR_LPSC_UART_CTRL0_OFFSET_ADDR      ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x480 : 0x2C)
+#define LP_SUBSYS_CSR_LPSC_UART_CTRL1_OFFSET_ADDR      ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x484 : 0x30)
+#define LP_SUBSYS_CSR_LPSC_UART_SEL_OFFSET_ADDR                         0x34 /* Only Hi3095 */
 #define LP_SUBSYS_CSR_LPSC_ECO_NONUSE6_OFFSET_ADDR                      0x38
 #define LP_SUBSYS_CSR_LPSC_RESET_SEL_OFFSET_ADDR                        0x3C
-#define LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL0_OFFSET_ADDR                   0x40
-#define LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL1_OFFSET_ADDR                   0x44
-#define LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL2_OFFSET_ADDR                   0x48
+#define LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL0_OFFSET_ADDR                   0x40 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_IPMB_CTRL0                                        0x44
+#define LP_SUBSYS_CSR_IPMB_CTRL1                                        0x48
 #define LP_SUBSYS_CSR_LPSC_I2C_CTRL0_OFFSET_ADDR                        0x4C
 #define LP_SUBSYS_CSR_LPSC_I2C_CTRL1_OFFSET_ADDR                        0x50
 #define LP_SUBSYS_CSR_LPSC_I2C_CTRL2_OFFSET_ADDR                        0x54
@@ -118,46 +121,52 @@
 #define LP_SUBSYS_CSR_LPSC_PAD_FAN_SEL13_OFFSET_ADDR                    0x1AC
 #define LP_SUBSYS_CSR_LPSC_PAD_FAN_SEL14_OFFSET_ADDR                    0x1B0
 #define LP_SUBSYS_CSR_LPSC_PAD_FAN_SEL15_OFFSET_ADDR                    0x1B4
-#define LP_SUBSYS_CSR_LPSC_CLKDIS_CTRL0_OFFSET_ADDR                     0x1B8
-#define LP_SUBSYS_CSR_LPSC_CLKSTA_CTRL0_OFFSET_ADDR                     0x1BC
-#define LP_SUBSYS_CSR_LPSC_CLKDIS_CTRL1_OFFSET_ADDR                     0x1C0
-#define LP_SUBSYS_CSR_LPSC_CLKSTA_CTRL1_OFFSET_ADDR                     0x1C4
-#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL0_OFFSET_ADDR                0x1C8
-#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL1_OFFSET_ADDR                0x1CC
-#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL2_OFFSET_ADDR                0x1D0
-#define LP_SUBSYS_CSR_LPSC_JLC_MEM_CTRL_OFFSET_ADDR                     0x1D4
-#define LP_SUBSYS_CSR_LPSC_SRAM_MEM_CTRL_OFFSET_ADDR                    0x1D8
-#define LP_SUBSYS_CSR_LPSC_DMAC_MEM_CTRL_OFFSET_ADDR                    0x1DC
-#define LP_SUBSYS_CSR_LPSC_IPMB0_MEM_CTRL_OFFSET_ADDR                   0x1E0
-#define LP_SUBSYS_CSR_LPSC_IPMB1_MEM_CTRL_OFFSET_ADDR                   0x1E4
-#define LP_SUBSYS_CSR_LPSC_IPMB2_MEM_CTRL_OFFSET_ADDR                   0x1E8
-#define LP_SUBSYS_CSR_LPSC_IPMB3_MEM_CTRL_OFFSET_ADDR                   0x1EC
-#define LP_SUBSYS_CSR_LPSC_SFC0_MEM_CTRL_OFFSET_ADDR                    0x1F0
-#define LP_SUBSYS_CSR_LPSC_SFC1_MEM_CTRL_OFFSET_ADDR                    0x1F4
-#define LP_SUBSYS_CSR_LPSC_EMMC_MEM_CTRL_OFFSET_ADDR                    0x1F8
-#define LP_SUBSYS_CSR_LPSC_RESET_DREQ0_OFFSET_ADDR                      0x1FC
-#define LP_SUBSYS_CSR_LPSC_RESET_DREQ1_OFFSET_ADDR                      0x200
-#define LP_SUBSYS_CSR_LPSC_RESET_DREQ2_OFFSET_ADDR                      0x204
-#define LP_SUBSYS_CSR_LPSC_RESET_ST0_OFFSET_ADDR                        0x208
-#define LP_SUBSYS_CSR_LPSC_RESET_ST1_OFFSET_ADDR                        0x20C
-#define LP_SUBSYS_CSR_LPSC_RESET_ST2_OFFSET_ADDR                        0x210
-#define LP_SUBSYS_CSR_LPSC_EMP_CTRL_OFFSET_ADDR                         0x214
-#define LP_SUBSYS_CSR_LPSC_EMP_ST_OFFSET_ADDR                           0x218
-#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL3_OFFSET_ADDR                0x21C
-#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL4_OFFSET_ADDR                0x220
-#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL5_OFFSET_ADDR                0x224
-#define LP_SUBSYS_CSR_LPSC_SE_M3_3X1_DLOCK_OFFSET_ADDR                  0x228
-#define LP_SUBSYS_CSR_LPSC_SE_M3_3X1_PRIORITY_OFFSET_ADDR               0x22C
-#define LP_SUBSYS_CSR_LPSC_SE_DMA_3X1_DLOCK_OFFSET_ADDR                 0x230
-#define LP_SUBSYS_CSR_LPSC_SE_DMA_3X1_PRIORITY_OFFSET_ADDR              0x234
-#define LP_SUBSYS_CSR_LPSC_SE_SEC_4X6_DLOCK_OFFSET_ADDR                 0x238
-#define LP_SUBSYS_CSR_LPSC_SE_SEC_4X6_PRIORITY_OFFSET_ADDR              0x23C
-#define LP_SUBSYS_CSR_LPSC_SE_SEC_1X3_DLOCK_OFFSET_ADDR                 0x240
-#define LP_SUBSYS_CSR_LPSC_SE_SEC_1X3_PRIORITY_OFFSET_ADDR              0x244
-#define LP_SUBSYS_CSR_LPSC_SE_SEC_1X6_DLOCK_OFFSET_ADDR                 0x248
-#define LP_SUBSYS_CSR_LPSC_SE_SEC_1X6_PRIORITY_OFFSET_ADDR              0x24C
-#define LP_SUBSYS_CSR_LPSC_LP_SOL_2X1_DLOCK_OFFSET_ADDR                 0x250
-#define LP_SUBSYS_CSR_LPSC_LP_SOL_2X1_PRIORITY_OFFSET_ADDR              0x254
+#define LP_SUBSYS_CSR_LPSC_CLKDIS_CTRL0_OFFSET_ADDR  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1BC : 0x1B8)
+#define LP_SUBSYS_CSR_LPSC_CLKSTA_CTRL0_OFFSET_ADDR  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1C0 : 0x1BC)
+#define LP_SUBSYS_CSR_LPSC_CLKDIS_CTRL1_OFFSET_ADDR  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1C8 : 0x1C0)
+#define LP_SUBSYS_CSR_LPSC_CLKSTA_CTRL1_OFFSET_ADDR  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1CC : 0x1C4)
+#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL0_OFFSET_ADDR                0x1C8 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL1_OFFSET_ADDR                0x1CC /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL2_OFFSET_ADDR                0x1D0 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_JLC_MEM_CTRL_OFFSET_ADDR                     0x1D4 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SRAM_MEM_CTRL_OFFSET_ADDR                    0x1D8 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_DMAC_MEM_CTRL_OFFSET_ADDR                    0x1DC /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_IPMB0_MEM_CTRL_OFFSET_ADDR                   0x1E0 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_IPMB1_MEM_CTRL_OFFSET_ADDR                   0x1E4 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_IPMB2_MEM_CTRL_OFFSET_ADDR                   0x1E8 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_IPMB3_MEM_CTRL_OFFSET_ADDR                   0x1EC /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SFC0_MEM_CTRL_OFFSET_ADDR                    0x1F0 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SFC1_MEM_CTRL_OFFSET_ADDR                    0x1F4 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_EMMC_MEM_CTRL_OFFSET_ADDR                    0x1F8 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_RESET_DREQ0_OFFSET_ADDR  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1F8 : 0x1FC)
+#define LP_SUBSYS_CSR_LPSC_RESET_DREQ1_OFFSET_ADDR  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x204 : 0x200)
+#define LP_SUBSYS_CSR_LPSC_RESET_DREQ2_OFFSET_ADDR  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x210 : 0x204)
+#define LP_SUBSYS_CSR_LPSC_RESET_ST0_OFFSET_ADDR    ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1FC : 0x208)
+#define LP_SUBSYS_CSR_LPSC_RESET_ST1_OFFSET_ADDR    ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x208 : 0x20C)
+#define LP_SUBSYS_CSR_LPSC_RESET_ST2_OFFSET_ADDR    ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x214 : 0x210)
+#define LP_SUBSYS_CSR_LPSC_EMP_CTRL_OFFSET_ADDR     ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x240 : 0x214)
+#define LP_SUBSYS_CSR_LPSC_EMP_ST_OFFSET_ADDR       ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x244 : 0x218)
+#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL3_OFFSET_ADDR                0x21C /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL4_OFFSET_ADDR                0x220 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SOL_BRG_DBG_CTRL5_OFFSET_ADDR                0x224 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SE_M3_3X1_DLOCK_OFFSET_ADDR                  0x228 /* Only Hi3095 */
+#define LPSC_SRST_REQ3                                                  0x218
+#define LPSC_RESET_DREQ3                                                0x21C
+#define LPSC_RESET_ST3                                                  0x220
+#define LPSC_SRST_REQ4                                                  0x224
+#define LPSC_RESET_DREQ4                                                0x228
+#define LPSC_RESET_ST4                                                  0x22c
+#define LP_SUBSYS_CSR_LPSC_SE_M3_3X1_PRIORITY_OFFSET_ADDR               0x22C /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SE_DMA_3X1_DLOCK_OFFSET_ADDR                 0x230 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SE_DMA_3X1_PRIORITY_OFFSET_ADDR              0x234 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SE_SEC_4X6_DLOCK_OFFSET_ADDR                 0x238 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SE_SEC_4X6_PRIORITY_OFFSET_ADDR              0x23C /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SE_SEC_1X3_DLOCK_OFFSET_ADDR                 0x240 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SE_SEC_1X3_PRIORITY_OFFSET_ADDR              0x244 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SE_SEC_1X6_DLOCK_OFFSET_ADDR                 0x248 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_SE_SEC_1X6_PRIORITY_OFFSET_ADDR              0x24C /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_LP_SOL_2X1_DLOCK_OFFSET_ADDR                 0x250 /* Only Hi3095 */
+#define LP_SUBSYS_CSR_LPSC_LP_SOL_2X1_PRIORITY_OFFSET_ADDR              0x254 /* Only Hi3095 */
 #define LP_SUBSYS_CSR_LPSC_ADDR_EXTEND0_OFFSET_ADDR                     0x258
 #define LP_SUBSYS_CSR_LPSC_ADDR_EXTEND1_OFFSET_ADDR                     0x25C
 #define LP_SUBSYS_CSR_LPSC_ADC_CTRL_OFFSET_ADDR                         0x260
@@ -214,9 +223,9 @@
 #define LP_SUBSYS_CSR_LPSC_JLC_RAM_INI_OFFSET_ADDR                      0x32C
 #define LP_SUBSYS_CSR_LPSC_M3_BOOT_ADDR_OFFSET_ADDR                     0x330
 #define LP_SUBSYS_CSR_LPSC_IOMUX_CTRL_OFFSET_ADDR                       0x334
-#define LP_SUBSYS_CSR_LPSC_CLKEN_CTRL2_OFFSET_ADDR                      0x338
-#define LP_SUBSYS_CSR_LPSC_CLKDIS_CTRL2_OFFSET_ADDR                     0x33C
-#define LP_SUBSYS_CSR_LPSC_CLKSTA_CTRL2_OFFSET_ADDR                     0x340
+#define LP_SUBSYS_CSR_LPSC_CLKEN_CTRL2_OFFSET_ADDR   ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1D0 : 0x338)
+#define LP_SUBSYS_CSR_LPSC_CLKDIS_CTRL2_OFFSET_ADDR  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1D4 : 0x33C)
+#define LP_SUBSYS_CSR_LPSC_CLKSTA_CTRL2_OFFSET_ADDR  ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x1D8 : 0x340)
 #define LP_SUBSYS_CSR_LPSC_I2C0_DEBUG_OFFSET_ADDR                       0x344
 #define LP_SUBSYS_CSR_LPSC_I2C1_DEBUG_OFFSET_ADDR                       0x348
 #define LP_SUBSYS_CSR_LPSC_I2C2_DEBUG_OFFSET_ADDR                       0x34C
@@ -249,6 +258,15 @@
 #define LP_SUBSYS_CSR_LPSC_PAD_INT_MASK_OFFSET_ADDR                     0x3B8
 #define LP_SUBSYS_CSR_LPSC_SRAM_WR_BACK_OFFSET_ADDR                     0x3BC
 #define LP_SUBSYS_CSR_LPSC_RST_FIX_OFFSET_ADDR                          0x3C0
+#define LP_SUBSYS_CSR_LPSC_UART_CTRL2_OFFSET_ADDR                       0x488
+#define LP_SUBSYS_CSR_LPSC_UART_CTRL3_OFFSET_ADDR                       0x48C
+#define LP_SUBSYS_CSR_LPSC_UART_CTRL4_OFFSET_ADDR                       0x490
+#define LP_SUBSYS_CSR_LPSC_UART_CTRL5_OFFSET_ADDR                       0x494
+#define LP_SUBSYS_CSR_LPSC_UART_SEL_ENABLE_OFFSET_ADDR                  0x498
+#define LP_SUBSYS_CSR_LPSC_LINX170_BOOT_ADDR                            0x600
+#define LP_SUBSYS_CSR_LPSC_LINX170_CFG_ADDR                             0x614
+
+#define LP_SUBSYS_CSR_LPSC_SRST_REQ3_OFFSET_ADDR                        0x218
 
 #define LP_SUBSYS_CSR_LPSC_ADDR_SEL_ADDR                            \
     (LP_SUBSYS_CSR_BASE_ADDR + LP_SUBSYS_CSR_LPSC_ADDR_SEL_OFFSET_ADDR)
@@ -284,10 +302,6 @@
     (LP_SUBSYS_CSR_BASE_ADDR + LP_SUBSYS_CSR_LPSC_RESET_SEL_OFFSET_ADDR)
 #define LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL0_ADDR                      \
     (LP_SUBSYS_CSR_BASE_ADDR + LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL0_OFFSET_ADDR)
-#define LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL1_ADDR                      \
-    (LP_SUBSYS_CSR_BASE_ADDR + LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL1_OFFSET_ADDR)
-#define LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL2_ADDR                      \
-    (LP_SUBSYS_CSR_BASE_ADDR + LP_SUBSYS_CSR_LPSC_PERI_DBG_CTRL2_OFFSET_ADDR)
 #define LP_SUBSYS_CSR_LPSC_I2C_CTRL0_ADDR                           \
     (LP_SUBSYS_CSR_BASE_ADDR + LP_SUBSYS_CSR_LPSC_I2C_CTRL0_OFFSET_ADDR)
 #define LP_SUBSYS_CSR_LPSC_I2C_CTRL1_ADDR                           \

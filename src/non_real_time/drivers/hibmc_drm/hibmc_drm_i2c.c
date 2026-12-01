@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+* GPU vga and dp driver, which can be used with the Linux drm framework.
+*
+* Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+*/
+
+#include <drm/drm_atomic_helper.h>
+#include <drm/drm_probe_helper.h>
+#include <linux/delay.h>
+#include <linux/pci.h>
+#include <linux/platform_device.h>
+#include "comm_knl_api.h"
+#include "hibmc_drm_drv.h"
+
+#define GPIO_DATA		0x0802A0
+#define GPIO_DATA_DIRECTION	0x0802A4
+#define ADAPTER_NAME_SIZE 48
+
+#define I2C_SCL_MASK		BIT(0)
+#define I2C_SDA_MASK		BIT(1)
+
+static void hibmc_set_i2c_signal(void *data, u32 mask, int value)
+{
+    struct hibmc_vdac *vdac = data;
+    struct hibmc_drm_private *priv = to_hibmc_drm_private(vdac->connector.dev);
+    u32 tmp_dir = readl(priv->mmio + GPIO_DATA_DIRECTION);
+
+    if (value) {
+        tmp_dir &= ~mask;
+        writel(tmp_dir, priv->mmio + GPIO_DATA_DIRECTION);
+    } else {
+        u32 tmp_data = readl(priv->mmio + GPIO_DATA);
+
+        tmp_data &= ~mask;
+        writel(tmp_data, priv->mmio + GPIO_DATA);
+
+        tmp_dir |= mask;
+        writel(tmp_dir, priv->mmio + GPIO_DATA_DIRECTION);
+    }
+}
+
+static int hibmc_get_i2c_signal(void *data, u32 mask)
+{
+    struct hibmc_vdac *vdac = data;
+    struct hibmc_drm_private *priv = to_hibmc_drm_private(vdac->connector.dev);
+    u32 tmp_dir = readl(priv->mmio + GPIO_DATA_DIRECTION);
+    if ((tmp_dir & mask) != mask) {
+        tmp_dir &= ~mask;
+        writel(tmp_dir, priv->mmio + GPIO_DATA_DIRECTION);
+    }
+
+    return (readl(priv->mmio + GPIO_DATA) & mask) ? 1 : 0;
+}
+
+static void hibmc_ddc_setsda(void *data, int state)
+{
+    hibmc_set_i2c_signal(data, I2C_SDA_MASK, state);
+}
+
+static void hibmc_ddc_setscl(void *data, int state)
+{
+    hibmc_set_i2c_signal(data, I2C_SCL_MASK, state);
+}
+
+static int hibmc_ddc_getsda(void *data)
+{
+    return hibmc_get_i2c_signal(data, I2C_SDA_MASK);
+}
+
+static int hibmc_ddc_getscl(void *data)
+{
+    return hibmc_get_i2c_signal(data, I2C_SCL_MASK);
+}
+
+int hibmc_ddc_create(struct drm_device *drm_dev, struct hibmc_vdac *vdac)
+{
+    struct platform_device *pdev = to_platform_device(drm_dev->dev);
+    s32 ret;
+    vdac->adapter.owner = THIS_MODULE;
+    vdac->adapter.class = I2C_CLASS_DDC;
+    ret = snprintf_s(vdac->adapter.name, I2C_NAME_SIZE, I2C_NAME_SIZE, "HIS i2c bit bus");
+    if (ret < 0) {
+        LOG(LOG_ERROR, "failed to snprintf_s vdac adapter name");
+        return ret;
+    }
+    vdac->adapter.dev.parent = &pdev->dev;
+    i2c_set_adapdata(&vdac->adapter, vdac);
+    vdac->adapter.algo_data = &vdac->bit_data;
+
+    vdac->bit_data.udelay = 20; /* 20us */
+    vdac->bit_data.timeout = (int)usecs_to_jiffies(2000); /* 2000us */
+    vdac->bit_data.data = vdac;
+    vdac->bit_data.setsda = hibmc_ddc_setsda;
+    vdac->bit_data.setscl = hibmc_ddc_setscl;
+    vdac->bit_data.getsda = hibmc_ddc_getsda;
+    vdac->bit_data.getscl = hibmc_ddc_getscl;
+
+    return i2c_bit_add_bus(&vdac->adapter);
+}

@@ -39,7 +39,11 @@ typedef struct tar_mem_info {
 #define SYS_INFO_GET_HOST_RESET_TYPE        _IOR(SYS_INFO_IOC_MAGIC, 24, int)
 #define SYS_INFO_GET_UNSC_BMC_RESET_TYPE    _IOR(SYS_INFO_IOC_MAGIC, 25, int)
 #define SYS_INFO_GET_CHIP_VERSION           _IOR(SYS_INFO_IOC_MAGIC, 26, int)
-#define SYS_INFO_CMD_MAXNR 26
+#define SYS_INFO_CPLL_FREQ_QUERY            _IOWR(SYS_INFO_IOC_MAGIC, 28, unsigned int)
+#define SYS_INFO_CPLL_FREQ_CONFIG           _IOWR(SYS_INFO_IOC_MAGIC, 29, unsigned int)
+#define SYS_INFO_GET_HOST1_RESET_TYPE       _IOR(SYS_INFO_IOC_MAGIC, 30, int)
+#define SYS_INFO_GET_PCIE1_DDR              _IOR(SYS_INFO_IOC_MAGIC, 31, mem_info_s)
+#define SYS_INFO_CMD_MAXNR 31
 
 /* Querying the Reset Reason of the Reset Domain */
 #define RST_TYPE_NO_RST             0x0
@@ -63,6 +67,11 @@ typedef struct pcie_set_stru {
     unsigned int flag;
     unsigned char rsv;
 }pcie_set_s;
+
+typedef struct pcie_misc_pf {
+    unsigned int flag;          /* pcie配置标志，1:打开，0:关闭，使用宏PCIE_MISC_PF_OFF、PCIE_MISC_PF_ON */
+    unsigned char rsv;          /* 保留位 */
+} pcie_misc_pf_s;
 
 /* board info definition */
 typedef union {
@@ -98,10 +107,22 @@ typedef struct tar_serdes_status {
 } serdes_status;
 
 /* tsensor 获取芯片温度 */
-typedef struct {
-    unsigned int high_temp; /* High temperature check value */
-    unsigned int normal_temp; /* Normal temperature check value */
-    unsigned int temp_value; /* Temperature value in the register */
+typedef union {
+    struct {
+        unsigned int high_temp; /* 高温校验值 */
+        unsigned int normal_temp; /* 常温校验值 */
+        unsigned int temp_value; /* 寄存器里面的温度值 */
+    } info1;
+    struct {
+        unsigned int t_ref1;
+        unsigned int t_ref2;
+        struct {
+            unsigned int t1;
+            unsigned int t2;
+            unsigned int value;
+        } local, remote0, remote1; /* {local, remote0, remote1} */
+        unsigned int reseerved[4];
+    } info2;
 } tsensor_info_s;
 
 struct chip_version_info {

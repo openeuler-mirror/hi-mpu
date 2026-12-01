@@ -2,7 +2,7 @@
 /*
  * dual boot startup information interface header
  *
- * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2026. All rights reserved.
  */
 
 #ifndef __DBOOT_USR_API_H__
@@ -14,16 +14,17 @@
 #define DBOOT_CMD_VER_INFO     _IOR(DBOOT_CMD_MAGIC, 1, int)
 #define DBOOT_GET_STRAP_STATUS _IOR(DBOOT_CMD_MAGIC, 3, int)
 #define DBOOT_GET_SEC_FW_VER   _IOR(DBOOT_CMD_MAGIC, 4, int)
-#define DBOOT_CMD_MAX_NR       4
+#define DBOOT_GET_BOOT_CFG_REG _IOR(DBOOT_CMD_MAGIC, 5, boot_cfg_regs_info_s)
+#define DBOOT_CMD_MAX_NR       5
 
 #define VER_DATA_LEN         32
 #define SECFW_VER_LEN        32
 #define SECFW_BUILD_TIME_LEN 32
 
 typedef struct {
-    unsigned int cur_no;     // Indicates the ID of the current boot region. Value range: 0~1）
-    unsigned int boot0_cnt;  // Number of boot times in boot0
-    unsigned int boot1_cnt;  // Number of boot times in boot1
+    unsigned int cur_no;     // 当前boot启动区域编号（取值范围为：0~1）
+    unsigned int boot0_cnt;  // boot0区启动的次数
+    unsigned int boot1_cnt;  // boot1区启动的次数
 } dboot_info_s;
 
 typedef struct {
@@ -44,18 +45,37 @@ typedef struct {
     unsigned char boot_mode;      /* 00: SPI FLASH, 01: local bus 10: ROM(eMMC) 11: reserved */
 } dboot_strap_info;
 
+typedef struct {
+    unsigned char jtag_mode;      /* 0: master 1: JTAG mode */
+    unsigned char emmc_boot_mode;  /* 0:disable, 1: enable double emmc */
+    unsigned char boot_flash_freq_sel; /* 0:12.5MHZ, 1:Default 25MHZ */
+    unsigned char sfc_addr_mode;  /* 0:3bytes 1:4bytes */
+    unsigned char boot_size;      /* 0: 1MB 1: 2MB */
+    unsigned char boot_dbios;     /* 0: diable dbios 1: enable dbios */
+    unsigned char us_boot_core;   /* 0: CA55 non-secure, 1:Hiss secure */
+    unsigned char boot_mode;      /* 00: SFC, 01: ROM(SFC) 10: ROM(eMMC) 11: reserved */
+} dboot_strap_info_s;
+
 typedef struct tag_sec_fw_ver_s {
-    /* Version information about the active and standby areas of the L0FW */
-    unsigned char l0fw_active_ver[SECFW_VER_LEN];
-    unsigned char l0fw_active_build_time[SECFW_BUILD_TIME_LEN];
-    unsigned char l0fw_gold_ver[SECFW_VER_LEN];
-    unsigned char l0fw_gold_build_time[SECFW_BUILD_TIME_LEN];
-    /* Version information about the active and standby areas of the L1FW */
-    unsigned char l1fw_active_ver[SECFW_VER_LEN];
-    unsigned char l1fw_active_build_time[SECFW_BUILD_TIME_LEN];
-    unsigned char l1fw_gold_ver[SECFW_VER_LEN];
-    unsigned char l1fw_gold_build_time[SECFW_BUILD_TIME_LEN];
-} sec_fw_ver;
+    /* L0FW 主区和备区版本信息 */
+    char l0fw_active_ver[SECFW_VER_LEN];               /* 版本号: 以0结尾的字符串 */
+    char l0fw_active_build_time[SECFW_BUILD_TIME_LEN]; /* 编译时间: 以0结尾的字符串 */
+    char l0fw_gold_ver[SECFW_VER_LEN];
+    char l0fw_gold_build_time[SECFW_BUILD_TIME_LEN];
+    /* L1FW 主区和备区版本信息 */
+    char l1fw_active_ver[SECFW_VER_LEN];
+    char l1fw_active_build_time[SECFW_BUILD_TIME_LEN];
+    char l1fw_gold_ver[SECFW_VER_LEN];
+    char l1fw_gold_build_time[SECFW_BUILD_TIME_LEN];
+} sec_fw_ver_s;
+
+typedef struct tag_boot_cfg_regs_info_s {
+    unsigned int initial_inf;
+    unsigned int initial_inf2;
+    unsigned int initial_inf3;
+    unsigned int strap_status;
+    unsigned int reserved;
+} boot_cfg_regs_info_s;
 
 #endif
 

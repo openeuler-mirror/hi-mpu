@@ -18,21 +18,16 @@
 #define SPI_CMD_STD_WRITE _IOWR(SPI_IOC_MAGIC, 4, int)
 #define SPI_CMD_STD_READ  _IOWR(SPI_IOC_MAGIC, 5, int)
 
-#define SPI_IOC_MAXNR (5)
-
 #define SPI_CS_NUM  2
 #define SPI_CTL_NUM 2
 
-/* SPI protocol type. */
 #define HISPI_TYPE_SSPI  0
 #define HISPI_TYPE_ADSPI 1
 
-/* Polarity definition when SPI is idle */
 #define HISPI_IDLE_CLOCK_POLARITYLOW  0
 #define HISPI_IDLE_CLOCK_POLARITYHIGH 1
 #define HISPI_IDLE_CLOCK_POLARITYERR  2
 
-/* The serial clock phase determines the relationship between data and clock. */
 #define HISPI_CLOCK_EDGEUP   0
 #define HISPI_CLOCK_EDGEDOWN 1
 #define HISPI_CLOCK_EDGEERR  2
@@ -47,6 +42,7 @@ typedef struct {
     u32 frame_len;
     u32 clk_edge;
     u32 clk_pol;
+    u32 slave;
 } spi_ioctl_init;
 
 typedef struct {
@@ -66,6 +62,7 @@ typedef struct {
 typedef struct {
     u32 ctrl_id;
     u32 cs_id;
+    u32 dma_en;
 } dev_spi_id;
 
 typedef struct {
@@ -73,9 +70,11 @@ typedef struct {
     u32 cs_id;
     u32 pro_type;
     u32 baud;
+    u32 cmd_frame_len;
     u32 frame_len;
     u32 clk_edge;
     u32 clk_pol;
+    u32 slave;
 } dev_spi_ioctl_std_init;
 
 typedef struct {

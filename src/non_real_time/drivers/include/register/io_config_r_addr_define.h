@@ -6,7 +6,7 @@
 #ifndef __IO_CONFIG_R_ADDR_DEFINE_H__
 #define __IO_CONFIG_R_ADDR_DEFINE_H__
 
-#define    IO_CONFIG_R_BASE_ADDR                    0x876e000
+#define    IO_CONFIG_R_BASE_ADDR    ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x18960000UL : 0x876e000UL)
 
 #define IO_CONFIG_R_IOMG000_OFFSET_ADDR  0x0
 #define IO_CONFIG_R_IOMG001_OFFSET_ADDR  0x4

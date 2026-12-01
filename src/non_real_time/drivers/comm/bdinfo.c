@@ -13,6 +13,10 @@
 #include "board_info.h"
 #include "bdinfo.h"
 
+static u32 g_host_mode = BDINFO_HOST_PCHPROTO_ESPI;
+module_param(g_host_mode, int, 0600);
+MODULE_PARM_DESC(g_host_mode, "host mode select LPC or eSPI");
+
 io_multi_cfg_s g_chip_io_cfg_table[] = {
     {
         .module_id   = IO_MULTI_I2C0,
@@ -1813,8 +1817,8 @@ s32 bdinfo_get_ioreg_val_by_index(u16 module_id, u32 reg_index, u32 *val)
     }
 
     if (ret || module_cfg->debug_flag) {
-        LOG(LOG_PRINT, "bdifo cfg module(0x%x)'s reg_type(0x%x),index(0x%x),val(0x%p) %s!",
-            module_cfg->module_id, type, reg_index, val, ((ret != 0) ? "failed" : "success"));
+        LOG(LOG_PRINT, "bdifo cfg module(0x%x)'s reg_type(0x%x),index(0x%x) %s!",
+            module_cfg->module_id, type, reg_index, ((ret != 0) ? "failed" : "success"));
     }
 
     return ret;
@@ -1854,7 +1858,11 @@ EXPORT_SYMBOL(bdinfo_set_module_iocfg);
  */
 u32 bdinfo_get_board_id(void)
 {
-    return g_boot_cfg_info.bits.board_id;
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        return g_boot_cfg_info.v2_bits.board_id;
+    } else {
+        return g_boot_cfg_info.v1_bits.board_id;
+    }
 }
 EXPORT_SYMBOL(bdinfo_get_board_id);
 
@@ -1865,7 +1873,11 @@ EXPORT_SYMBOL(bdinfo_get_board_id);
  */
 u32 bdinfo_get_platform_id(void)
 {
-    return g_boot_cfg_info.bits.platform_id;
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        return g_boot_cfg_info.v2_bits.platform_id;
+    } else {
+        return g_boot_cfg_info.v1_bits.platform_id;
+    }
 }
 EXPORT_SYMBOL(bdinfo_get_platform_id);
 
@@ -1876,7 +1888,11 @@ EXPORT_SYMBOL(bdinfo_get_platform_id);
  */
 u32 bdinfo_get_pcb_ver(void)
 {
-    return g_boot_cfg_info.bits.pcb_ver;
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        return g_boot_cfg_info.v2_bits.pcb_ver;
+    } else {
+        return g_boot_cfg_info.v1_bits.pcb_ver;
+    }
 }
 EXPORT_SYMBOL(bdinfo_get_pcb_ver);
 
@@ -1887,7 +1903,11 @@ EXPORT_SYMBOL(bdinfo_get_pcb_ver);
  */
 u32 bdinfo_get_board_type(void)
 {
-    return g_boot_cfg_info.bits.board_type;
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        LOG(LOG_ERROR, "chip_version warn!");
+        return 0;
+    }
+    return g_boot_cfg_info.v1_bits.board_type;
 }
 EXPORT_SYMBOL(bdinfo_get_board_type);
 
@@ -1898,7 +1918,14 @@ EXPORT_SYMBOL(bdinfo_get_board_type);
  */
 s32 bdinfo_get_host_pchproto(void)
 {
-    if (g_boot_cfg_info.bits.is_espi) {
+    unsigned int is_espi = 0;
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        is_espi = g_boot_cfg_info.v2_bits.is_espi;
+    } else {
+        is_espi = g_boot_cfg_info.v1_bits.is_espi;
+    }
+
+    if (is_espi) {
         return BDINFO_HOST_PCHPROTO_ESPI;
     } else {
         return BDINFO_HOST_PCHPROTO_LPC;
@@ -1913,7 +1940,11 @@ EXPORT_SYMBOL(bdinfo_get_host_pchproto);
  */
 u32 bdinfo_get_system_type(void)
 {
-    return g_boot_cfg_info.bits.system_type;
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        return g_boot_cfg_info.v2_bits.system_type;
+    } else {
+        return g_boot_cfg_info.v1_bits.system_type;
+    }
 }
 EXPORT_SYMBOL(bdinfo_get_system_type);
 
@@ -2086,16 +2117,64 @@ static u32 bdinfo_convert_platform_id(u32 platform_id)
     }
 }
 
-static void bdinfo_boot_cfg_base_get(u32 strap_info, u32 initial_info, u32 initial_info2, u32 initial_info3,
-                                     boot_cfg_info_s *board_cfg_info)
+static void bdinfo_boot_cfg_base_v2_get(u32 initial_info, u32 initial_info2, boot_cfg_info_s *board_cfg_info)
+{
+    board_cfg_info->v2_bits.pcb_ver =
+                (bit_value(initial_info2, 1)) |           /* initial_info2.bit1 as pcb_ver.bit0 */
+                (bit_value(initial_info, 2) << 0x1) |     /* initial_info.bit2 as pcb_ver.bit1 */
+                (bit_value(initial_info, 3) << 0x2);      /* initial_info.bit3 as pcb_ver.bit2 */
+    board_cfg_info->v2_bits.board_id =
+                (bit_value(initial_info, 21)) |          /* initial_info.bit21 as board_id.bit0 */
+                (bit_value(initial_info, 5) << 0x1) |    /* initial_info.bit5 as board_id.bit1 */
+                (bit_value(initial_info, 6)<< 0x2) |     /* initial_info.bit6 as board_id.bit2 */
+                (bit_value(initial_info, 7) << 0x3) |    /* initial_info.bit7 as board_id.bit3 */
+                (bit_value(initial_info, 23)<< 0x4) |    /* initial_info.bit23 as board_id.bit4 */
+                (bit_value(initial_info, 26) << 0x5) |   /* initial_info.bit26 as board_id.bit5 */
+                (bit_value(initial_info, 24)<< 0x6) |    /* initial_info.bit24 as board_id.bit6 */
+                (bit_value(initial_info, 22) << 0x7);    /* initial_info.bit22 as board_id.bit7 */
+    board_cfg_info->v2_bits.platform_id =
+                (bit_value(initial_info, 12)) |        /* initial_info.bit12 as platform_id.bit0 */
+                (bit_value(initial_info, 13) << 0x1) | /* initial_info.bit13 as platform_id.bit1 */
+                (bit_value(initial_info, 14) << 0x2) | /* initial_info.bit14 as platform_id.bit2 */
+                (bit_value(initial_info, 15) << 0x3);  /* initial_info.bit15 as platform_id.bit3 */
+    board_cfg_info->v2_bits.ddr_size =
+                (bit_value(initial_info, 16)) |          /* initial_info.bit16 as ddr_size.bit0 */
+                (bit_value(initial_info, 17) << 0x1);    /* initial_info.bit17 as ddr_size.bit1 */
+    board_cfg_info->v2_bits.ddr_bits =
+                bit_value(initial_info, 18);             /* initial_info.bit18 as ddr_bits.bit0 */
+    board_cfg_info->v2_bits.ddr_rank =
+                bit_value(initial_info, 19);             /* initial_info.bit19 as ddr_rank.bit0 */
+    board_cfg_info->v2_bits.ddr_mode =
+                bit_value(initial_info, 20);             /* initial_info.bit20 as ddr_mode.bit0 */
+    board_cfg_info->v2_bits.host_mgn =
+                bit_value(initial_info, 25) |            /* initial_info.bit25 as host_mgn.bit0 */
+                (bit_value(initial_info, 8) << 0x1);     /* initial_info.bit8 as host_mgn.bit1 */
+    board_cfg_info->v2_bits.debug_gmac =
+                bit_value(initial_info, 27);           /* initial_info.bit27 as debug_gmac.bit0 */
+    board_cfg_info->v2_bits.system_type =
+                !bit_value(initial_info, 28);         /* initial_info.bit28 as system_type.bit0 */
+    board_cfg_info->v2_bits.ddr_ecc =
+                bit_value(initial_info, 29);              /* initial_info.bit29 as ddr_ecc.bit0 */
+    board_cfg_info->v2_bits.ddr_rate = bit_value(initial_info, 9) |  /* initial_info.bit9 as ddr_rate.bit0 */
+                (bit_value(initial_info, 10) << 0x1);    /* initial_info.bit10 as ddr_rate.bit1 */
+    board_cfg_info->v2_bits.is_espi =
+                bit_value(initial_info, 31);              /* initial_info.bit31 as is_espi.bit0 */
+    board_cfg_info->v2_bits.ddr_cfg =
+                bit_value(initial_info, 30) |             /* initial_info.bit30 as is_espi.bit0 */
+                (bit_value(initial_info2, 0) << 0x1);     /* initial_info2.bit0 as is_espi.bit1 */
+    return;
+}
+
+static void bdinfo_boot_cfg_base_v1_get(u32 strap_info, u32 initial_info, u32 initial_info2, u32 initial_info3,
+                                        boot_cfg_info_s *board_cfg_info)
 {
     /* hostrtc_clk -> boot_cfg35 */
-    board_cfg_info->bits.single_chip = bit_value(initial_info2, 3);
+    board_cfg_info->v1_bits.single_chip = bit_value(initial_info2, 3);
 
     /* lb_data[2] -> boot_cfg56 */
     /* sdio_clk -> boot_cfg36 */
     /* lb_ale -> boot_cfg8 */
-    board_cfg_info->bits.pcb_ver = (bit_value(initial_info2, 24)) |       /* initial_info2.bit24 as pcb_ver.bit0 */
+    board_cfg_info->v1_bits.pcb_ver = (bit_value(initial_info2, 24)) |       /* initial_info2.bit24 as pcb_ver.bit0 */
                                    (bit_value(initial_info2, 4) << 0x1) | /* initial_info2.bit4 as pcb_ver.bit1 */
                                    (bit_value(initial_info, 8) << 0x2);   /* initial_info.bit8 as pcb_ver.bit2 */
 
@@ -2107,7 +2186,7 @@ static void bdinfo_boot_cfg_base_get(u32 strap_info, u32 initial_info, u32 initi
     /* PF_17 ->boot_cfg32 */
     /* PF_18 ->boot_cfg33 */
     /* PF_19 ->boot_cfg34 */
-    board_cfg_info->bits.board_id = (bit_value(strap_info, 5)) |            /* strap_sts.bit5 as board_id.bit0 */
+    board_cfg_info->v1_bits.board_id = (bit_value(strap_info, 5)) |            /* strap_sts.bit5 as board_id.bit0 */
                                     (bit_value(strap_info, 6) << 0x1) |     /* strap_sts.bit6 as board_id.bit1 */
                                     (bit_value(strap_info, 7) << 0x2) |     /* strap_sts.bit7 as board_id.bit2 */
                                     (bit_value(initial_info3, 12) << 0x3) | /* initial_info3.bit12 as board_id.bit3 */
@@ -2120,32 +2199,32 @@ static void bdinfo_boot_cfg_base_get(u32 strap_info, u32 initial_info, u32 initi
     /* vga_vync_out->boot_cfg47 */
     /* sfc0_soi->boot_cfg60 */
     /* sfc0_sio->boot_cfg59 */
-    board_cfg_info->bits.platform_id = (bit_value(initial_info2, 14)) |        /* info2.bit14 as platform_id.bit0 */
+    board_cfg_info->v1_bits.platform_id = (bit_value(initial_info2, 14)) |        /* info2.bit14 as platform_id.bit0 */
                                        (bit_value(initial_info2, 15) << 0x1) | /* info2.bit15 as platform_id.bit1 */
                                        (bit_value(initial_info2, 28) << 0x2) | /* info2.bit28 as platform_id.bit2 */
                                        (bit_value(initial_info2, 27) << 0x3);  /* info2.bit27 as platform_id.bit3 */
 
     /* pf_11->boot_cfg26 */
     /* pf_12->boot_cfg27 */
-    board_cfg_info->bits.ddr_size = (bit_value(initial_info, 26)) |       /* initial_info.bit26 as ddr_size.bit0 */
+    board_cfg_info->v1_bits.ddr_size = (bit_value(initial_info, 26)) |       /* initial_info.bit26 as ddr_size.bit0 */
                                     (bit_value(initial_info, 27) << 0x1); /* initial_info.bit27 as ddr_size.bit1 */
 
     /* pf_13->boot_cfg28 */
-    board_cfg_info->bits.ddr_bits = bit_value(initial_info, 28);
+    board_cfg_info->v1_bits.ddr_bits = bit_value(initial_info, 28);
 
     /* pf_14->boot_cfg29 */
-    board_cfg_info->bits.debug_gmac = bit_value(initial_info, 29);
+    board_cfg_info->v1_bits.debug_gmac = bit_value(initial_info, 29);
 
     /* pf_15->boot_cfg30 */
-    board_cfg_info->bits.system_type = bit_value(initial_info, 30);
+    board_cfg_info->v1_bits.system_type = bit_value(initial_info, 30);
 
     /* pf_16->boot_cfg31 */
-    board_cfg_info->bits.ddr_ecc = bit_value(initial_info, 31);
+    board_cfg_info->v1_bits.ddr_ecc = bit_value(initial_info, 31);
 
     /* lb_data[24]->boot_cfg20 */
-    board_cfg_info->bits.is_espi = bit_value(initial_info, 20);
+    board_cfg_info->v1_bits.is_espi = bit_value(initial_info, 20);
 
-    board_cfg_info->bits.board_type = BOARD_TYPE_HOST;
+    board_cfg_info->v1_bits.board_type = BOARD_TYPE_HOST;
 
     return;
 }
@@ -2216,40 +2295,65 @@ static void bdinfo_boot_cfg_fix(u32 strap_info, u32 initial_info, u32 initial_in
 {
     u32 sub_platform_id = bdinfo_sub_platform_id_get(initial_info2);
 
-    if (board_cfg_info->bits.platform_id == BOARD_PLATM_BUCKLE) {
+    if (board_cfg_info->v1_bits.platform_id == BOARD_PLATM_BUCKLE) {
         /* special adaptation for EVB, treated as a placement board. */
-        if (board_cfg_info->bits.board_id == EVB_BOARD_ID) {
-            board_cfg_info->bits.board_type = BOARD_TYPE_HOST;
-            if (board_cfg_info->bits.pcb_ver != EVB_V110_PCB_VERSION) {
-                board_cfg_info->bits.pcb_ver = PCB_COMMON_VER0;
-                board_cfg_info->bits.is_espi = 0x0;
-                board_cfg_info->bits.ddr_size = 0x2;
-                board_cfg_info->bits.ddr_bits = 0x1;
-                board_cfg_info->bits.ddr_ecc = 0x0;
+        if (board_cfg_info->v1_bits.board_id == EVB_BOARD_ID) {
+            board_cfg_info->v1_bits.board_type = BOARD_TYPE_HOST;
+            if (board_cfg_info->v1_bits.pcb_ver != EVB_V110_PCB_VERSION) {
+                board_cfg_info->v1_bits.pcb_ver = PCB_COMMON_VER0;
+                board_cfg_info->v1_bits.is_espi = 0x0;
+                board_cfg_info->v1_bits.ddr_size = 0x2;
+                board_cfg_info->v1_bits.ddr_bits = 0x1;
+                board_cfg_info->v1_bits.ddr_ecc = 0x0;
             }
-            board_cfg_info->bits.single_chip = 0x0;
-            board_cfg_info->bits.debug_gmac = 0x1;
-            board_cfg_info->bits.system_type = 0x0;
-            LOG(LOG_PRINT, "[WARN]This is Hi1711 EVB Board, please check!!!");
+            board_cfg_info->v1_bits.single_chip = 0x0;
+            board_cfg_info->v1_bits.debug_gmac = 0x1;
+            board_cfg_info->v1_bits.system_type = 0x0;
+            LOG(LOG_PRINT, "[WARN]This is EVB Board, please check!!!");
         } else {
-            board_cfg_info->bits.platform_id = bdinfo_convert_platform_id(sub_platform_id);
-            board_cfg_info->bits.board_id = bdinfo_buckle_board_id_get(strap_info, initial_info2, initial_info3);
-            board_cfg_info->bits.pcb_ver = bdinfo_buckle_pcb_ver_get(initial_info2);
-            board_cfg_info->bits.board_type = BOARD_TYPE_BUCKLE;
+            board_cfg_info->v1_bits.platform_id = bdinfo_convert_platform_id(sub_platform_id);
+            board_cfg_info->v1_bits.board_id = bdinfo_buckle_board_id_get(strap_info, initial_info2, initial_info3);
+            board_cfg_info->v1_bits.pcb_ver = bdinfo_buckle_pcb_ver_get(initial_info2);
+            board_cfg_info->v1_bits.board_type = BOARD_TYPE_BUCKLE;
         }
-    } else if (board_cfg_info->bits.platform_id == BOARD_PLATM_BUCKLE_NEW) {
+    } else if (board_cfg_info->v1_bits.platform_id == BOARD_PLATM_BUCKLE_NEW) {
         if (sub_platform_id == BOARD_SUB_PLATM_ID_OLD) {
-            board_cfg_info->bits.board_id = bdinfo_buckle_board_id_get(strap_info, initial_info2, initial_info3);
+            board_cfg_info->v1_bits.board_id = bdinfo_buckle_board_id_get(strap_info, initial_info2, initial_info3);
         } else {
-            board_cfg_info->bits.board_id = bdinfo_new_buckle_board_id_get(strap_info, initial_info2);
+            board_cfg_info->v1_bits.board_id = bdinfo_new_buckle_board_id_get(strap_info, initial_info2);
         }
 
-        board_cfg_info->bits.pcb_ver = bdinfo_buckle_pcb_ver_get(initial_info2);
-    } else if (board_cfg_info->bits.platform_id == BOARD_PLATM_SKYLAKE_BUCKLE) {
-        board_cfg_info->bits.pcb_ver = bdinfo_buckle_pcb_ver_get(initial_info2);
+        board_cfg_info->v1_bits.pcb_ver = bdinfo_buckle_pcb_ver_get(initial_info2);
+    } else if (board_cfg_info->v1_bits.platform_id == BOARD_PLATM_SKYLAKE_BUCKLE) {
+        board_cfg_info->v1_bits.pcb_ver = bdinfo_buckle_pcb_ver_get(initial_info2);
     }
 
     return;
+}
+
+static void display_board_info(void)
+{
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        LOG(LOG_PRINT, "platform_id:0x%x, board_id:0x%x, pcb_ver:0x%x.",
+            g_boot_cfg_info.v2_bits.platform_id, g_boot_cfg_info.v2_bits.board_id, g_boot_cfg_info.v2_bits.pcb_ver);
+
+        LOG(LOG_PRINT, "ddr_size:0x%x, ddr_bits:0x%x, ddr_ecc:0x%x.",
+            g_boot_cfg_info.v2_bits.ddr_size, g_boot_cfg_info.v2_bits.ddr_bits, g_boot_cfg_info.v2_bits.ddr_ecc);
+
+        LOG(LOG_PRINT, "debug_gmac:0x%x, vga_type:0x%x, is_espi:0x%x.",
+            g_boot_cfg_info.v2_bits.debug_gmac, g_boot_cfg_info.v2_bits.system_type, g_boot_cfg_info.v2_bits.is_espi);
+    } else {
+        LOG(LOG_PRINT, "board_type:0x%x, platform_id:0x%x, board_id:0x%x, pcb_ver:0x%x.",
+            g_boot_cfg_info.v1_bits.board_type, g_boot_cfg_info.v1_bits.platform_id,
+            g_boot_cfg_info.v1_bits.board_id, g_boot_cfg_info.v1_bits.pcb_ver);
+
+        LOG(LOG_PRINT, "ddr_size:0x%x, ddr_bits:0x%x, ddr_ecc:0x%x.",
+            g_boot_cfg_info.v1_bits.ddr_size, g_boot_cfg_info.v1_bits.ddr_bits, g_boot_cfg_info.v1_bits.ddr_ecc);
+
+        LOG(LOG_PRINT, "single_chip:0x%x, debug_gmac:0x%x, vga_type:0x%x, is_espi:0x%x.",
+            g_boot_cfg_info.v1_bits.single_chip, g_boot_cfg_info.v1_bits.debug_gmac,
+            g_boot_cfg_info.v1_bits.system_type, g_boot_cfg_info.v1_bits.is_espi);
+    }
 }
 
 /**
@@ -2273,23 +2377,16 @@ static void bdinfo_boot_cfg_init(void)
     (void)sysctrl_reg_read(SYSCTRL_CSR_INITIAL_INF_REG2_OFFSET_ADDR, &initial_info2);
     (void)sysctrl_reg_read(SYSCTRL_CSR_INITIAL_INF_REG3_OFFSET_ADDR, &initial_info3);
     mb();
-
-    bdinfo_boot_cfg_base_get(strap_info, initial_info, initial_info2, initial_info3, &board_cfg_info);
-
-    bdinfo_boot_cfg_fix(strap_info, initial_info, initial_info2, initial_info3, &board_cfg_info);
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        bdinfo_boot_cfg_base_v2_get(initial_info, initial_info2, &board_cfg_info);
+    } else {
+        bdinfo_boot_cfg_base_v1_get(strap_info, initial_info, initial_info2, initial_info3, &board_cfg_info);
+        bdinfo_boot_cfg_fix(strap_info, initial_info, initial_info2, initial_info3, &board_cfg_info);
+    }
 
     (void)memcpy_s(&g_boot_cfg_info, sizeof(boot_cfg_info_s), &board_cfg_info, sizeof(boot_cfg_info_s));
 
-    LOG(LOG_PRINT, "board_type:0x%x, platform_id:0x%x, board_id:0x%x, pcb_ver:0x%x.",
-        g_boot_cfg_info.bits.board_type, g_boot_cfg_info.bits.platform_id,
-        g_boot_cfg_info.bits.board_id, g_boot_cfg_info.bits.pcb_ver);
-
-    LOG(LOG_PRINT, "ddr_size:0x%x, ddr_bits:0x%x, ddr_ecc:0x%x.",
-        g_boot_cfg_info.bits.ddr_size, g_boot_cfg_info.bits.ddr_bits, g_boot_cfg_info.bits.ddr_ecc);
-
-    LOG(LOG_PRINT, "single_chip:0x%x, debug_gmac:0x%x, vga_type:0x%x, is_espi:0x%x.",
-        g_boot_cfg_info.bits.single_chip, g_boot_cfg_info.bits.debug_gmac,
-        g_boot_cfg_info.bits.system_type, g_boot_cfg_info.bits.is_espi);
+    display_board_info();
 
     return;
 }
@@ -2301,6 +2398,54 @@ u32 bdinfo_is_not_skip_mid(u32 mid)
     }
 
     return 1;
+}
+
+static void set_hi3095_board_pcie_rst(void)
+{
+    u32 reg_val;
+    u32 io_cfg_base_addr = 0x18960000;
+    u32 io_cfg_reg_size = 0xA6C;
+    u32 io_config_offset1 = 0x60;    /* gpio 34 */
+    u32 io_config_offset2 = 0x64;    /* gpio 35 */
+    u32 io_config_mask = 0x7;
+    u32 io_config_val = 0x4;
+
+    u32 gpio_base_addr = 0x183A0000;
+    u32 gpio_reg_size = 0x60;
+    u32 reg_gpio_output = 0x0;    /* gpio output register */
+    u32 reg_gpio_dir = 0x4;    /* gpio direction register, 0-input 1-output */
+    u32 gpio_val = 0xC;    /* gpio 34&35 */
+    void __iomem *gpio_virt_base;
+    void __iomem *io_cfg_virt_base;
+
+    gpio_virt_base = ioremap(gpio_base_addr, gpio_reg_size);
+    if (!gpio_virt_base) {
+        LOG(LOG_ERROR, "goio reg remap failed");
+        return;
+    }
+
+    io_cfg_virt_base = ioremap(io_cfg_base_addr, io_cfg_reg_size);
+    if (!io_cfg_virt_base) {
+        LOG(LOG_ERROR, "io_cfg reg remap failed");
+        goto err_out;
+    }
+
+    reg_val = ioread32(io_cfg_virt_base + io_config_offset1);
+    reg_val &= ~io_config_mask;
+    reg_val |= (io_config_val & io_config_mask);
+    iowrite32(reg_val, (void *)(io_cfg_virt_base + io_config_offset1));  /* gpio34 multiplexing */
+
+    reg_val = ioread32(io_cfg_virt_base + io_config_offset2);
+    reg_val &= ~io_config_mask;
+    reg_val |= (io_config_val & io_config_mask);
+    iowrite32(reg_val, (void *)(io_cfg_virt_base + io_config_offset2));  /* gpio35 multiplexing */
+
+    iowrite32(gpio_val, gpio_virt_base + reg_gpio_dir);
+    iowrite32(gpio_val, gpio_virt_base + reg_gpio_output);
+
+    iounmap(io_cfg_virt_base);
+err_out:
+    iounmap(gpio_virt_base);
 }
 
 static void set_hi3093_board_pcie_rst(void)
@@ -2326,6 +2471,17 @@ static void set_hi3093_board_pcie_rst(void)
     iounmap(gpio_virt_base);
 }
 
+u32 bdinfo_get_ddr_size_index(void)
+{
+    u32 initial_info = 0;
+
+    sysctrl_reg_read(SYSCTRL_CSR_INITIAL_INF_REG_OFFSET_ADDR, &initial_info);
+
+    /* 16: dram size 0x0 4G 0x1 8G 0x2 1G 0x3 2G */
+    return (initial_info >> 16) & 0x3U;
+}
+EXPORT_SYMBOL(bdinfo_get_ddr_size_index);
+
 /**
  * @brief: unifed configuration of board pin multiplexing.
  * @param: void
@@ -2341,6 +2497,11 @@ s32 bdinfo_cfg_init(void)
 
     /* get boot_cfg pin information. */
     bdinfo_boot_cfg_init();
+
+    if (comm_hibmc_get_chip_version() == CHIP_HI1712) {
+        set_hi3095_board_pcie_rst();
+        return 0;
+    }
 
     /* configure pin io multiplexing. */
     cur_board = bdinfo_get_cfg_info();

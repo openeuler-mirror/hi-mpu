@@ -39,7 +39,9 @@ typedef union {
         unsigned int    sc_boot_en            : 1; /* [3]  */
         unsigned int    a55_boot_remap_en     : 1; /* [4]  */
         unsigned int    m3_boot_remap_en      : 1; /* [5]  */
-        unsigned int    reserved_0            : 26; /* [31..6]  */
+        unsigned int    scene_mode            : 1; /* [6]  */
+        unsigned int    host_mode             : 1; /* [7]  */
+        unsigned int    reserved_0            : 24; /* [31..8]  */
     } bits;
 
     /* Define an unsigned member */
@@ -543,7 +545,9 @@ typedef union {
         unsigned int    ppll1_dlock_mask      : 1; /* [13]  */
         unsigned int    ppll2_dlock_mask      : 1; /* [14]  */
         unsigned int    dac_cable_mask        : 1; /* [15]  */
-        unsigned int    reserved_0            : 16; /* [31..16]  */
+        unsigned int    hs1_rst_int_mask      : 1; /* [16]  */
+        unsigned int    hs1_rst_pos_mask      : 1; /* [17]  */
+        unsigned int    reserved_0            : 14; /* [31..18]  */
     } bits;
 
     /* Define an unsigned member */
@@ -570,7 +574,9 @@ typedef union {
         unsigned int    ppll1_dlock_st        : 1; /* [13]  */
         unsigned int    ppll2_dlock_st        : 1; /* [14]  */
         unsigned int    dac_cable_st          : 1; /* [15]  */
-        unsigned int    reserved_0            : 16; /* [31..16]  */
+        unsigned int    hs1_rst_int_st        : 1; /* [16]  */
+        unsigned int    hs1_rst_pos_st        : 1; /* [17]  */
+        unsigned int    reserved_0            : 14; /* [31..18]  */
     } bits;
 
     /* Define an unsigned member */
@@ -643,12 +649,13 @@ typedef union {
     /* Define the struct bits */
     struct {
         unsigned int    chip_rst_st           : 1; /* [0]  */
-        unsigned int    hs_rst_st             : 1; /* [1]  */
+        unsigned int    hs0_rst_st            : 1; /* [1]  */
         unsigned int    bmc_rst_st            : 1; /* [2]  */
         unsigned int    bmc_unse_rst_st       : 1; /* [3]  */
         unsigned int    pcie0_rst_st          : 1; /* [4]  */
         unsigned int    pcie1_rst_st          : 1; /* [5]  */
-        unsigned int    reserved_0            : 26; /* [31..6]  */
+        unsigned int    hs1_rst_st            : 1; /* [6]  */
+        unsigned int    reserved_0            : 25; /* [31..7]  */
     } bits;
 
     /* Define an unsigned member */
@@ -954,6 +961,23 @@ typedef union {
     unsigned int    val;
 } u_dac_ctl;
 
+/* Define the union u_pcie_rst_record */
+typedef union {
+    /* Define the struct bits */
+    struct {
+        unsigned int    last_pcie_rst_src    : 3;  /* [2..0] */
+        unsigned int    second_pcie_rst_src  : 3;  /* [5..3] */
+        unsigned int    third_pcie_rst_src   : 3;  /* [8..6] */
+        unsigned int    fourth_pcie_rst_src  : 3;  /* [11..9] */
+        unsigned int    pcie_rst_cnt         : 16; /* [27..12] */
+        unsigned int    reserved_0           : 1;  /* [28] */
+        unsigned int    pcie_rst_cnt_clr     : 3;  /* [31..29] */
+    } bits;
+
+    /* Define an unsigned member */
+    unsigned int    val;
+} u_pcie_rst_record;
+
 /* Define the union u_dac_status */
 typedef union {
     /* Define the struct bits */
@@ -1069,5 +1093,59 @@ typedef union {
     /* Define an unsigned member */
     unsigned int    val;
 } u_func_bist_ctrl;
+
+/* Define the union TSENSOR_CTRL0_U */
+typedef union {
+    struct {
+        /*
+         * 0：IP不工作，输出复位；（默认）
+         * 1：IP工作；
+         * 同时为内部的异步复位信号；
+         */
+        unsigned int ts_temp_en              : 1;       /* [0] */
+        /*
+         * 内部ADC时钟分频控制信号
+         * 00：内部ADC时钟为32分频（40MHz时钟分频结果为1.25MHz）；（默认）
+         * 01：内部ADC时钟为16分频（40MHz时钟分频结果为2.5MHz，若输入时钟为20M，选用该配置）；
+         * 10：内部ADC时钟为64分频（40MHz时钟分频结果为0.625MHz，若输入时钟为80M，选用该配置）；
+         * 11：内部ADC时钟8分频（40MHz时钟分频结果为5MHz，若输入时钟为10M，选用该配置）；
+         */
+        unsigned int ts_temp_ct_sel          : 2;       /* [2:1] */
+        /*
+         * 0：不启动dft功能；（默认）
+         * 1：启动dft功能；
+         */
+        unsigned int ts_temp_debug           : 1;       /* [3] */
+        /*
+         * 00000：选择local sensor；（默认）
+         * 00001：选择CH0通道的sensor；
+         * …
+         * 00111：选择CH6通道的sensor；
+         * temp_remote_sel<4:3>为预留管脚，未使用，内部悬空。
+         * 当某通道未使用时，切换到该通道上TSensor温度上报会异常；
+         */
+        unsigned int ts_temp_remote_sel      : 5;       /* [8:4] */
+        /*
+         * 该信号作为BJTchopper的使能信号。
+         * 0：开启使能 默认
+         * 1：不开启使能
+         */
+        unsigned int ts_temp_clk_sel         : 1;       /* [9] */
+        unsigned int reserved                : 22;      /* [31:10] */
+    } bits;
+
+    unsigned int val;
+} tsensor_ctrl0_u;
+
+/* Define the union TSENSOR_DATA_U */
+typedef union {
+    struct {
+        /* tsensor采样结果数据，做了32次平均 */
+        unsigned int ts_temp_data            : 16;      /* [15:0] */
+        unsigned int reserved                : 16;      /* [31:16] */
+    } bits;
+
+    unsigned int val;
+} tsensor_data_u;
 
 #endif /* __SYSCTRL_CSR_C_UNION_DEFINE_H__ */

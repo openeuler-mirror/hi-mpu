@@ -1,0 +1,15 @@
+[ ca ]
+default_ca=CA_default
+
+[ CA_default ]
+database=./index
+crlnumber=./crlnumber
+private_key=./rootca_pri.pem
+crl_extensions=crl_ext
+default_days=365
+default_crl_days=3650
+default_md=default
+preserve=no
+
+[ crl_ext ]
+authorityKeyIdentifier=keyid

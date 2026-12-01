@@ -26,7 +26,13 @@ properties:
   low-level:
     description: Enables support for low level interrupt detection
     type: boolean
-    
+
+  ngpios:
+    type: int
+
+  host_id:
+    type: int
+
   domain:
     type: array
     required: true

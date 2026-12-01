@@ -2,7 +2,7 @@
 /*
  * adc module user interface
  *
- * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2026. All rights reserved.
  */
 
 #ifndef _ADC_USR_API_H_
@@ -52,6 +52,8 @@ struct adc_config {
 struct adc_voltage {
     enum adc_chan_id chan_id;
     unsigned int voltage_val;
+    unsigned int k_val;
+    unsigned int b_val;
 };
 struct adc_alarm {
     enum adc_chan_id chan_id;

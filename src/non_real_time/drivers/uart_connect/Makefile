@@ -1,11 +1,15 @@
 include $(SDK_ROOT)/Makefile.cfg
 
-obj-m := uartconnect_drv.o
-uartconnect_drv-objs := uart_connect.o
+obj-m := uart_connect_drv.o
+ifeq ($(HI3095_CHIP), y)
+	uart_connect_drv-objs := uart_connect_3095/uart_connect.o
+else
+	uart_connect_drv-objs := uart_connect_3093/uart_connect.o
+endif
 
-MODULE_MAKE=$(PWD)
+MODULE_MAKE := $(shell pwd)
 
 all:
-	make -j${COMPILE_PROCESS_NUM} -C${KERNEL_PATH} M='uart_connect' modules
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} modules -j${COMPILE_PROCESS_NUM}
 clean:
-	make -j${COMPILE_PROCESS_NUM} -C${KERNEL_PATH} M=${MODULE_MAKE} clean
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} clean

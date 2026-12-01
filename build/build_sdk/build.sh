@@ -14,15 +14,42 @@ STRIP_EXEC=$STRIP
 
 export SRC_DIR=$SDK_BUILD_DIR/../../src
 export SDK_ROOT=$SDK_BUILD_DIR/../../src/non_real_time/drivers
+export KERNEL_BUILD=$SDK_BUILD_DIR/../output/kernel_build
 
 #Modules won't be compiled
 EXCLUDE_MODULE_LIST="Makefile.cfg"
 # modules dir name,by depend order,else cause compile warning and insmod fail
-MODULE_ORDER_LIST='log comm board_cfg timer watchdog sys_info bmcrtc mdio \
-                   gmac gpio hw_lock spi i2c i2c_hi309x ipmb bt kcs sol wdi p80 peci pwm sfccom \
-                   uart_connect uart dboot m3_loader sdio adc usb_core usb ddrc dice djtag edma trng \
-                   efuse norflash_1711 local_bus cpld local_bus_sys m3 pcie_fix pcie_host \
-                   pcie_comm usb_device mctp msg_scm3 vce hisi_can virtual_cdev_veth dfx devmem'
+MODULE_ORDER_LIST='log comm io_config timer watchdog bmcrtc mdio \
+                   gpio spi i2c sfccom \
+                   uart uart_connect sdio adc usb_core usb trng \
+                   local_bus pcie hisi_can devmem msg'
+
+APPEND_3093_MODULE='peci dboot gmac'
+APPEND_3095_MODULE='i2s sata_phy sac_mem serdes scene_mgmt gmac \
+					hibmc_drm_lvds hibmc_drm pfp firmware_loader efuse pwm'
+APPEND_UBMC_MODULE='dfx pwm sol i2s i3c sata_phy sac_mem serdes scene_mgmt gmac \
+					hibmc_drm_lvds hibmc_drm pfp firmware_loader efuse ddrc dboot ipmb peci hisport sgpio \
+					usb_device secfwlog sys_info jlc cpld superio mctp'
+
+if [ "$1" = "3095" ]; then
+    export HI3093_CHIP=n
+    export HI3095_CHIP=y
+	if [ "$2" = "oe_ubmc" -o "$2" = "oe_openubmc" ]; then
+		export UBMC_FLAGS=y
+		MODULE_ORDER_LIST="$MODULE_ORDER_LIST $APPEND_UBMC_MODULE"
+	else
+		MODULE_ORDER_LIST="$MODULE_ORDER_LIST $APPEND_3095_MODULE"
+	fi
+else
+    export HI3093_CHIP=y
+    export HI3095_CHIP=n
+	MODULE_ORDER_LIST="$MODULE_ORDER_LIST $APPEND_3093_MODULE"
+fi
+
+BUILD_FLAGS=""
+if [ "$3" = "debug" ]; then
+    BUILD_FLAGS="DEBUG=1"
+fi
 
 function skip_exclude_module()
 {
@@ -77,19 +104,20 @@ do
 
 	echo "Building $module ..."
 	echo "${COMPILE_PROCESS_NUM}"
-	cp -r $SDK_ROOT/$module ${KERNEL_PATH}
-	cd ${KERNEL_PATH}/$module && echo "CWD: $(pwd)" && make clean && make
+	echo "Build flag is ${BUILD_FLAGS}"
+	cd $SDK_ROOT/$module && echo "CWD: $(pwd)" && make clean && make $BUILD_FLAGS
 	exit_if_error $? $module
-	cp -r ${KERNEL_PATH}/$module/* $SDK_ROOT/$module
 	cd $SDK_ROOT/$module
+	PROJECT_ROOT=$(cd ${SDK_BUILD_DIR}/../.. && pwd)
 	if [ "${KERNEL_VERSION_MAIN}" == "4.4" ];then
-		cat Module.symvers > $SDK_MODULE_SYMVERS/Module.symvers
+		sed "s|${PROJECT_ROOT}/||" Module.symvers > $SDK_MODULE_SYMVERS/Module.symvers
 	elif [ "${KERNEL_VERSION_MAIN}" == "5.10" ];then
-		cat Module.symvers >> $SDK_MODULE_SYMVERS/Module.symvers
+		sed "s|${PROJECT_ROOT}/||" Module.symvers >> $SDK_MODULE_SYMVERS/Module.symvers
 	fi
 
 	find . -name '*.ko' -exec $STRIP_EXEC -d {} \;
 	find . -name '*.ko' -exec cp {} $SDK_INSTALL_DIR \;
+	make clean
 done
 printf "\r\n\r\n\r\n################################### Finish to build driver module###################################\r\n"
 

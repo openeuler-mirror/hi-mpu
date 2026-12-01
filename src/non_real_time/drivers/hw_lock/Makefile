@@ -3,9 +3,9 @@ include $(SDK_ROOT)/Makefile.cfg
 obj-m := hw_lock_drv.o
 hw_lock_drv-objs := hw_lock.o
 
-MODULE_MAKE=$(PWD)
+MODULE_MAKE := $(shell pwd)
 
 all:
-	make -j${COMPILE_PROCESS_NUM} -C${KERNEL_PATH} M='hw_lock' modules
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} modules -j${COMPILE_PROCESS_NUM}
 clean:
-	make -j${COMPILE_PROCESS_NUM} -C${KERNEL_PATH} M=${MODULE_MAKE} clean
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} clean

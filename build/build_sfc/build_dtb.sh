@@ -4,19 +4,24 @@
 set -e
 
 PROJECT_PATH=$(pwd)/../..
-DTC=$PROJECT_PATH/open_source/linux5.10/scripts/dtc/dtc
-DTB_FILE_NAME=hi1711_asic.dtb
-DTS_FILE_NAME=hi3093.dts
+DTC=$PROJECT_PATH/build/output/kernel_build/scripts/dtc/dtc
+DTB_FILE_NAME=hi171x_asic.dtb
+if [ "$SYS_TYPE" == "oe_uniproton" ]; then
+    DTS_FILE_NAME=hi${CHIP_PLATFORM}_mcs_3with1.dts
+elif [ "$SYS_TYPE" == "oe_ubmc" -o "$SYS_TYPE" == "oe_openubmc" ]; then
+    DTS_FILE_NAME=hi3095_ubmc.dts
+else
+    DTS_FILE_NAME=hi${CHIP_PLATFORM}.dts
+fi
 
 if [ ! -d "sfc_output" ] ; then
     echo "mkdir sfc_output"
     mkdir sfc_output
 fi
 
-if [ ! -f "$DTS_FILE_NAME" ] ; then
-    echo "copy dts here"
-    cp $PROJECT_PATH/build/build_rtos/$DTS_FILE_NAME .
-fi
+echo "copy dts here"
+[ -n "$DTS_FILE_NAME" ] && rm -rf $DTS_FILE_NAME
+cp $PROJECT_PATH/build/build_rtos/$DTS_FILE_NAME .
 
 if [ -e "$DTB_FILE_NAME" ] ; then
     echo "delete dtb made before"

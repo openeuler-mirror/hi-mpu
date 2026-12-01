@@ -15,10 +15,7 @@ cd $UBOOT_BUILF_PATH
 ./build.sh $1
 
 cd $ATF_BUILF_PATH
-./build_atf.sh
+./build_atf.sh $1
 
 cd $UBOOT_BUILF_PATH
-./packet.sh
-
-cd $UBOOT_BUILF_PATH
-./sign.sh
+./packet.sh $1

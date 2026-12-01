@@ -29,6 +29,10 @@ dts_convert_h()
 
     if [ -e "${DTS_CONVERT_PATH}"/device_resource.h ]; then
         cp ${DTS_CONVERT_PATH}/device_resource.h ${WORKING_DIR}/../../src/real_time/drivers/include
+        if [ ! -d "${WORKING_DIR}/../../src/samples/non_real_time/common/mcs/include" ]; then
+            mkdir -p ${WORKING_DIR}/../../src/samples/non_real_time/common/mcs/include
+        fi
+        cp ${DTS_CONVERT_PATH}/device_resource.h ${WORKING_DIR}/../../src/samples/non_real_time/common/mcs/include
         rm ${DTS_CONVERT_PATH}/device_resource.h
     else
         echo "covert file device_resource.h : failed"

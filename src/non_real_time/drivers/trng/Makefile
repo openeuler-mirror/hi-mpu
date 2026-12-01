@@ -1,11 +1,16 @@
 include $(SDK_ROOT)/Makefile.cfg
 
 obj-m := trng_drv.o
-trng_drv-objs := trng_ker.o
 
-MODULE_MAKE=$(PWD)
+ifeq ($(HI3095_CHIP), y)
+    trng_drv-objs := trng_3095/trng_ker.o trng_3095/trng_api.o
+else
+    trng_drv-objs := trng_3093/trng_ker.o trng_3093/trng_api.o
+endif
+
+MODULE_MAKE := $(shell pwd)
 
 all:
-	make -j${COMPILE_PROCESS_NUM} -C${KERNEL_PATH} M='trng' modules
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} modules -j${COMPILE_PROCESS_NUM}
 clean:
-	make -j${COMPILE_PROCESS_NUM} -C${KERNEL_PATH} M=${MODULE_MAKE} clean
+	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} clean

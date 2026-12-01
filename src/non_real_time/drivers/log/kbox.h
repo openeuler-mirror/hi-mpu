@@ -10,7 +10,6 @@
 
 #include "log_api.h"
 
-
 void kbox_msg_arglist(enum kbox_type type, const char *format, va_list arglist);
 void kbox_log_arglist(enum kbox_type type, const char *funcname, int line,
                       const char *format, va_list arglist);

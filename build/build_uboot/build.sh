@@ -8,11 +8,19 @@ PROJECT_PATH=$(pwd)/../..
 source $PROJECT_PATH/build/version_${KERNEL_VERSION_MAIN}
 source $PROJECT_PATH/build/build_exports
 
-UBOOT_VER_PATH=u-boot
+if [ "$CHIP_PLATFORM" == "3095" ] || [ "$1" == "secboot" ]; then
+    UBOOT_VER_PATH=u-boot2407
+else
+    echo "Error: This version only supports the Hi3095 chip platform!"
+    exit 1
+    UBOOT_VER_PATH=u-boot
+fi
+
 UBOOT_SRC_PATH=$PROJECT_PATH/open_source/u-boot
 UBOOT_BUILD_PATH=$UBOOT_SRC_PATH/$UBOOT_VER_PATH
+UBOOT_TOOLSENV_PATH=$UBOOT_SRC_PATH/$UBOOT_VER_PATH/tools/env
 OUTPUTDIR=$PROJECT_PATH/build/output
-UBOOT_INCLUDE_CONFIGS=$PROJECT_PATH/open_source/u-boot/u-boot/include/configs
+UBOOT_INCLUDE_CONFIGS=$UBOOT_SRC_PATH/$UBOOT_VER_PATH/include/configs
 BAREMETAL_INCLUDE=$PROJECT_PATH/src/real_time/baremetal/include
 DOCKER_FILEDIR=$PROJECT_PATH/custom/open_euler
 
@@ -21,20 +29,28 @@ set -e
 function compile_uboot()
 {
 	cd $UBOOT_BUILD_PATH
-	make mrproper
-    set +e
-    patch -N -p1 < $PROJECT_PATH/src/patches/uboot/uboot-mtd-spi.patch
-    set -e
-	if [ "$1" == "baremetal" ]; then
-        cp $PROJECT_PATH/src/real_time/baremetal/common/hi309x_baremetal.h $UBOOT_INCLUDE_CONFIGS/hi309x_memmap.h
-		make hi3093_defconfig
-	elif [ "$1" == "openeuler" ]; then
-		make hi3093_euler_defconfig
+
+    if [ "$CHIP_PLATFORM" == "3093" ]; then
+        make mrproper
+        # set +e
+        # git apply --ignore-whitespace $PROJECT_PATH/src/patches/uboot/uboot-mtd-spi.patch
+        # set -e
+        if [ "$1" == "baremetal" ]; then
+            make hi3093_defconfig
+        elif [ "$1" == "openeuler" ]; then
+            make hi3093_euler_defconfig
+        else
+            make hi3093_euler_defconfig
+        fi
+    elif [ "$1" == "secboot" ]; then
+        make hi3095_secboot_defconfig
     else
-        make hi3093_euler_defconfig
+        make hi3095_sfc_defconfig
     fi
-        make ARCH=arm CROSS_COMPILE=aarch64-openeuler-linux- all -j$COMPILE_PROCESS_NUM
-        aarch64-openeuler-linux-objdump -D u-boot > u-boot.dump
+
+    make ARCH=arm CROSS_COMPILE=aarch64-openeuler-linux- all -j$COMPILE_PROCESS_NUM
+    aarch64-openeuler-linux-objdump -D u-boot > u-boot.dump
+    make envtools ARCH=arm CROSS_COMPILE=aarch64-openeuler-linux- HOSTCFLAGS="-fstack-protector-strong" HOSTLDFLAGS="-Wl,-z,now"
 }
 
 function copy_uboot()
@@ -43,6 +59,8 @@ function copy_uboot()
 	cp $UBOOT_BUILD_PATH/System.map $OUTPUTDIR
 	cp $UBOOT_BUILD_PATH/u-boot.map $OUTPUTDIR
 	cp $UBOOT_BUILD_PATH/u-boot.dump $OUTPUTDIR
+    cp $UBOOT_TOOLSENV_PATH/fw_printenv $OUTPUTDIR
+    cp $UBOOT_TOOLSENV_PATH/fw_env.config $OUTPUTDIR
 }
 
 function clean_uboot()
@@ -55,7 +73,7 @@ function clean_uboot()
         rm $DOCKER_FILEDIR/mkimage
     fi
 
-    cp $UBOOT_SRC_PATH/u-boot/tools/mkimage $DOCKER_FILEDIR
+    cp $UBOOT_BUILD_PATH/tools/mkimage $DOCKER_FILEDIR
     cd $UBOOT_BUILD_PATH
     make ARCH=arm CROSS_COMPILE=aarch64-openeuler-linux- clean
 

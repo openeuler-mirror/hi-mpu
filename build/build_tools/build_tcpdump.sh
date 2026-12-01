@@ -6,11 +6,11 @@ BUILD_DIR=$(pwd)
 LIBPCAP_SRC_DIR=${BUILD_DIR}/libpcap
 TCPDUMP_SRC_DIR=${BUILD_DIR}/tcpdump
 OUTPUTDIR_BUILD=${BUILD_DIR}/output
-BUILD_HI3093_DIR=../build_hi3093
+BUILD_HI309X_DIR=../build_hi309x
 
 install_toolchain()
 {
-	pushd "$BUILD_HI3093_DIR"
+	pushd "$BUILD_HI309X_DIR"
 	source install_toolchain.sh
 	popd
 }

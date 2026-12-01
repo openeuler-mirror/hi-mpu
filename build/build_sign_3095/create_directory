@@ -1,0 +1,19 @@
+#!/bin/bash
+set -e
+
+# 检查是否传入了参数
+if [ -z "$1" ]; then
+  echo "warning: invalid directory name"
+  exit 1
+fi
+
+# 获取传入的目录名
+DIR_NAME="$1"
+
+# 检查目录是否已经存在
+if [ -d "$DIR_NAME" ]; then
+  echo "warning: directory $DIR_NAME already exists."
+else
+  # 创建目录
+  mkdir -p "$DIR_NAME"
+fi

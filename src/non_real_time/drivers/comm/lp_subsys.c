@@ -13,19 +13,14 @@
 #include <linux/spinlock_types.h>
 #include <linux/io.h>
 #include <linux/delay.h>
+#include "comm_knl_api.h"
 #include "lp_subsys_csr_addr_define.h"
 #include "m_reset.h"
 #include "lp_subsys.h"
 
 #define LP_SUBSYS_REG_SIZE 0x1000
 
-struct lp_subsys_mgr {
-    atomic_t init_flag;
-    spinlock_t lock;
-    unsigned long virt_base;
-};
-
-static struct lp_subsys_mgr g_lpsubsys_mgr;
+static struct lp_subsys_mgr g_lpsubsys_mgr = { 0 };
 
 /* lp_subsys_init/exit should not be exposed to other modules */
 
@@ -40,7 +35,7 @@ s32 lp_subsys_init(void)
         return 0;
     }
 
-    g_lpsubsys_mgr.virt_base = (unsigned long)ioremap(LP_SUBSYS_CSR_BASE_ADDR, LP_SUBSYS_REG_SIZE);
+    g_lpsubsys_mgr.virt_base = (unsigned long)(uintptr_t)ioremap(LP_SUBSYS_CSR_BASE_ADDR, LP_SUBSYS_REG_SIZE);
     if (!g_lpsubsys_mgr.virt_base) {
         return -ENOMEM;
     }
@@ -60,7 +55,7 @@ s32 lp_subsys_exit(void)
 {
     if (atomic_read(&g_lpsubsys_mgr.init_flag)) {
         atomic_set(&g_lpsubsys_mgr.init_flag, 0);
-        iounmap((void *)g_lpsubsys_mgr.virt_base);
+        iounmap((void *)(uintptr_t)g_lpsubsys_mgr.virt_base);
     }
 
     return 0;
@@ -76,7 +71,8 @@ s32 lp_subsys_reg_read(u32 reg_offset, u32 *reg_val)
 {
     unsigned long irqflags = 0;
 
-    if (reg_val == NULL) {
+    if (reg_offset >= LP_SUBSYS_REG_SIZE || reg_val == NULL) {
+        LOG(LOG_ERROR, "lp reg read reg_offset(0x%x) or reg_val invalid!", reg_offset);
         return -EINVAL;
     }
 
@@ -85,7 +81,7 @@ s32 lp_subsys_reg_read(u32 reg_offset, u32 *reg_val)
     }
 
     spin_lock_irqsave(&g_lpsubsys_mgr.lock, irqflags);
-    *reg_val = readl((void *)(g_lpsubsys_mgr.virt_base + reg_offset));
+    *reg_val = readl((void *)(uintptr_t)(g_lpsubsys_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_lpsubsys_mgr.lock, irqflags);
 
     return 0;
@@ -102,12 +98,17 @@ s32 lp_subsys_reg_write(u32 reg_offset, u32 reg_val)
 {
     unsigned long irqflags = 0;
 
+    if (reg_offset >= LP_SUBSYS_REG_SIZE) {
+        LOG(LOG_ERROR, "lp reg write reg_offset(0x%x) invalid!", reg_offset);
+        return -ENODEV;
+    }
+
     if (atomic_read(&g_lpsubsys_mgr.init_flag) == 0 || g_lpsubsys_mgr.virt_base == 0) {
         return -ENODEV;
     }
 
     spin_lock_irqsave(&g_lpsubsys_mgr.lock, irqflags);
-    writel(reg_val, (void *)(g_lpsubsys_mgr.virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_lpsubsys_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_lpsubsys_mgr.lock, irqflags);
 
     return 0;
@@ -135,10 +136,10 @@ s32 lp_subsys_reg_read_write(u32 reg_offset, u32 reg_mask, u32 val)
     }
 
     spin_lock_irqsave(&g_lpsubsys_mgr.lock, irqflags);
-    reg_val = readl((void *)(g_lpsubsys_mgr.virt_base + reg_offset));
+    reg_val = readl((void *)(uintptr_t)(g_lpsubsys_mgr.virt_base + reg_offset));
     reg_val &= ~reg_mask;
     reg_val |= (val & reg_mask);
-    writel(reg_val, (void *)(g_lpsubsys_mgr.virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_lpsubsys_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_lpsubsys_mgr.lock, irqflags);
 
     return 0;
@@ -161,19 +162,24 @@ s32 lp_subsys_reg_set_bits(u32 reg_offset, u32 reg_mask, u32 set_bit)
     unsigned long irqflags = 0;
     u32 reg_val;
 
+    if (reg_offset >= LP_SUBSYS_REG_SIZE) {
+        LOG(LOG_ERROR, "lp reg read reg_offset(0x%x) invalid!", reg_offset);
+        return -ENODEV;
+    }
+
     if (atomic_read(&g_lpsubsys_mgr.init_flag) == 0 || g_lpsubsys_mgr.virt_base == 0) {
         return -ENODEV;
     }
 
     spin_lock_irqsave(&g_lpsubsys_mgr.lock, irqflags);
-    reg_val = readl((void *)(g_lpsubsys_mgr.virt_base + reg_offset));
+    reg_val = readl((void *)(uintptr_t)(g_lpsubsys_mgr.virt_base + reg_offset));
     reg_val &= ~reg_mask;
 
     if (set_bit) {
         reg_val |= reg_mask;
     }
 
-    writel(reg_val, (void *)(g_lpsubsys_mgr.virt_base + reg_offset));
+    writel(reg_val, (void *)(uintptr_t)(g_lpsubsys_mgr.virt_base + reg_offset));
     spin_unlock_irqrestore(&g_lpsubsys_mgr.lock, irqflags);
 
     return 0;
@@ -220,11 +226,11 @@ s32 lp_subsys_srst(u32 reg_offset, u32 mask)
 
     spin_lock_irqsave(&g_lpsubsys_mgr.lock, irqflags);
 
-    writel(mask, (void *)(g_lpsubsys_mgr.virt_base + reg_offset));
+    writel(mask, (void *)(uintptr_t)(g_lpsubsys_mgr.virt_base + reg_offset));
     udelay(20);
     /* Reset, write to the reset register corresponding to the MASK */
     reg_offset = LP_SUBSYS_CSR_LPSC_RESET_DREQ0_OFFSET_ADDR + rst_dreq_off;
-    writel(mask, (void *)(g_lpsubsys_mgr.virt_base + reg_offset));
+    writel(mask, (void *)(uintptr_t)(g_lpsubsys_mgr.virt_base + reg_offset));
 
     spin_unlock_irqrestore(&g_lpsubsys_mgr.lock, irqflags);
 

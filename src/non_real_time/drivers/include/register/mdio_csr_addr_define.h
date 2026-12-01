@@ -6,7 +6,7 @@
 #ifndef __MDIO_ADDR_DEFINE_H__
 #define __MDIO_ADDR_DEFINE_H__
 
-#define MDIO_CSR_BASE_ADDR                0x8747000
+#define MDIO_CSR_BASE_ADDR   ((comm_hibmc_get_chip_version() == CHIP_HI1712) ? 0x183F0000 : 0x8747000)
 
 #define MDIO_CSR_COMMAND_REG_OFFSET_ADDR  0x0
 #define MDIO_CSR_ADDR_REG_OFFSET_ADDR     0x4

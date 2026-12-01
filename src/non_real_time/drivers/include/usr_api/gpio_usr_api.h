@@ -10,7 +10,8 @@
 
 #define GPIO_DEV_NAME "/dev/gpio1711"
 
-#define GPIO_MAX_GROUP_NUM      5
+#define GPIO_MAX_GROUP_NUM      6
+#define GPIO_GROUP_ARR_SIZE     6 /* 用于定义数组大小，按照Hi1711和Hi1712的最大值定义 */
 #define GPIO_GROUP3             3
 #define GPIO_GROUP_MAX_PIN_NUM  32
 #define GPIO_GROUP3_MAX_PIN_NUM 31

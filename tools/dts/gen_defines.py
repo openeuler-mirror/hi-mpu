@@ -3,8 +3,10 @@
 # Copyright (c) Huawei Technologies Co., Ltd. 2020-2023. All rights reserved.
 #!/usr/bin/env python3
 import argparse
+from collections import defaultdict
 import logging
 import os
+import pathlib
 import pickle
 import re
 import sys
@@ -202,12 +204,15 @@ def write_vanilla_props(node, contexts):
         for macro, val in macro2val.items():
             for propertys in contexts:
                     if propertys in macro and type(val) == int:
-                        out_dt_define(macro.upper(), val)
+                        out_dt_define(macro.upper(), hex(val))
         
 
 def solve_type_array(node, macro2val, prop_val, macro, contexts):
     channel_min = 0
     channel_max = 0
+    openamp_array=["shmem_addr", "shmem_size", "vring_size", "vdev_status_size"]
+    k = 0
+    k1 = 0
     for i, subval in enumerate(prop_val):
         str_result = str2ident_changes(node.z_path_id).split("_")
 
@@ -222,13 +227,23 @@ def solve_type_array(node, macro2val, prop_val, macro, contexts):
                 continue
         
         for propertys in contexts:
-            if propertys in macro and subval == 1 and "channel" not in macro:
+            if propertys in macro and "channel" not in macro:
                 str_pattern = re.compile(r".*[0-9]$")
                 if str_pattern.match(str_result[len(str_result) - 1]):
-
-                    macro2val[macro + f"_{str_result[len(str_result) - 1]}_EXISTS"] = 1
+                    macro2val[macro + f"_{str_result[len(str_result) - 1]}_EXISTS"] = subval
                 else:
-                    macro2val[macro + f"_{str_result[len(str_result) - 1]}{i}_EXISTS"] = 1
+                    if "mcs_image" in macro:
+                        if k % 2 == 0 :
+                            macro2val["mcs_domain_image" + str(k // 2) +"_addr"] = subval
+                        else:
+                            macro2val["mcs_domain_image" + str(k // 2) +"_size"] = subval
+                        k = k + 1
+                    elif "mcs_openamp" in macro:
+                        if k1 < 4:
+                            macro2val["mcs_domain_openamp_" + openamp_array[k1]] = subval
+                            k1 = k1 + 1
+                    else:
+                        macro2val[macro + f"_{str_result[len(str_result) - 1]}{i}_EXISTS"] = subval
 
 
 def prop2value(prop):
