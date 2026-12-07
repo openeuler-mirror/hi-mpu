@@ -1,0 +1,70 @@
+From: Hi3095 I2C driver maintainers
+Subject: [PATCH] i2c: designware: support SMBus Quick (zero-length write) transfers
+
+6.6 适配版（基于 5.10 kernel-support-i2c-quick.patch 重做）：
+  - 加 DW_IC_TAR_SPECIAL / DW_IC_TAR_SMBUS_QUICK_CMD；
+  - xfer_init 对单条零长度消息设置 SPECIAL + SMBUS_QUICK_CMD；
+  - xfer_init 末尾写 IC_DATA_CMD 触发 Quick（STOP + 方向）；
+  - quirk 改为 I2C_AQ_NO_ZERO_LEN_READ（只拦读，放写）；
+  - functionality 加 I2C_FUNC_SMBUS_QUICK。
+
+--- a/drivers/i2c/busses/i2c-designware-core.h
++++ b/drivers/i2c/busses/i2c-designware-core.h
+@@ -126,6 +126,9 @@
+ 
+ #define DW_IC_TAR_10BITADDR_MASTER		BIT(12)
+ 
++#define DW_IC_TAR_SPECIAL			BIT(11)
++#define DW_IC_TAR_SMBUS_QUICK_CMD		BIT(16)
++
+ #define DW_IC_COMP_PARAM_1_SPEED_MODE_HIGH	(BIT(2) | BIT(3))
+ #define DW_IC_COMP_PARAM_1_SPEED_MODE_MASK	GENMASK(3, 2)
+ 
+--- a/drivers/i2c/busses/i2c-designware-master.c
++++ b/drivers/i2c/busses/i2c-designware-master.c
+@@ -236,6 +236,10 @@
+ 	 * Set the slave (target) address and enable 10-bit addressing mode
+ 	 * if applicable.
+ 	 */
++	/* SMBus Quick: zero-length single message -> SPECIAL + SMBUS_QUICK_CMD */
++	if (dev->msgs_num == 1 && msgs[dev->msg_write_idx].len == 0)
++		ic_tar |= DW_IC_TAR_SPECIAL | DW_IC_TAR_SMBUS_QUICK_CMD;
++
+ 	regmap_write(dev->map, DW_IC_TAR,
+ 		     msgs[dev->msg_write_idx].addr | ic_tar);
+ 
+@@ -251,6 +255,15 @@
+ 	/* Clear and enable interrupts */
+ 	regmap_read(dev->map, DW_IC_CLR_INTR, &dummy);
+ 	regmap_write(dev->map, DW_IC_INTR_MASK, DW_IC_INTR_MASTER_MASK);
++
++	/* Trigger the SMBus Quick transfer (address-only, no data phase) */
++	if (dev->msgs_num == 1 && msgs[dev->msg_write_idx].len == 0) {
++		u32 quick_cmd = BIT(9);	/* STOP */
++
++		if (msgs[dev->msg_write_idx].flags & I2C_M_RD)
++			quick_cmd |= BIT(8);	/* CMD: read direction */
++		regmap_write(dev->map, DW_IC_DATA_CMD, quick_cmd);
++	}
+ }
+ 
+ /*
+@@ -782,7 +795,7 @@
+ };
+ 
+ static const struct i2c_adapter_quirks i2c_dw_quirks = {
+-	.flags = I2C_AQ_NO_ZERO_LEN,
++	.flags = I2C_AQ_NO_ZERO_LEN_READ,
+ };
+ 
+ static u32 i2c_dw_read_clear_intrbits(struct dw_i2c_dev *dev)
+@@ -915,7 +928,8 @@
+ {
+ 	struct i2c_timings *t = &dev->timings;
+ 
+-	dev->functionality = I2C_FUNC_10BIT_ADDR | DW_IC_DEFAULT_FUNCTIONALITY;
++	dev->functionality = I2C_FUNC_10BIT_ADDR | I2C_FUNC_SMBUS_QUICK |
++			     DW_IC_DEFAULT_FUNCTIONALITY;
+ 
+ 	dev->master_cfg = DW_IC_CON_MASTER | DW_IC_CON_SLAVE_DISABLE |
+ 			  DW_IC_CON_RESTART_EN;
