@@ -22,7 +22,7 @@
     };
 
     chosen {
-        bootargs = "console=ttyS0,115200n8N earlycon=uart8250,mmio32,0x18330000 initrd=${initrd_load_addr},0x3600000 rdinit=/sbin/init";
+        bootargs = "console=ttyS0,115200n8N earlycon=uart8250,mmio32,0x18330000 initrd=${initrd_load_addr},0x3600000 swiotlb=8192";
     };
 
     memory@80000000 {
@@ -481,7 +481,7 @@
         };
 
         hostrtc@0x1E0C0000{
-            compatible = "hisilicon, hisi-hostrtc";
+            compatible = "hisilicon,hisi-hostrtc";
             reg = <0x0 0x1E0C0000 0x0 0x1000>;
             interrupts = <0 225 4>,
                          <0 226 4>; /*(257-258)-32*/
@@ -575,7 +575,7 @@
         };
 
         sol@0872c000{
-            compatible = "hisilicon, hibmc-sol";
+            compatible = "hisilicon,hibmc-sol";
             reg = <0x0 0x1810B000 0x0 0x1000>,
                   <0x0 0x1818B000 0x0 0x1000>,
                   <0x0 0x18330800 0x0 0x200>,
