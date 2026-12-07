@@ -1,0 +1,50 @@
+#!/bin/sh
+# state-audit -- 自证工具：根是否等于签名镜像、GPP 是否被写、状态区有什么
+#
+# 用法: state-audit
+# 依赖镜像根目录的 /rootfs.manifest（构建期生成，签名覆盖）
+
+. /usr/sbin/state-lib.sh
+
+cd / || exit 1
+TMP=/tmp/audit.$$
+PRUNE='( -path ./var/lib -o -path ./root -o -path ./data ) -prune -o'
+
+echo "===== 1. 挂载 ====="
+awk '$2=="/"||$2=="/data"||$2=="/var/lib"||$2=="/root"{print $2"  <-  "$1"  ["$4"]"}' /proc/mounts
+if grep -q ' overlay ' /proc/mounts; then echo "overlay: PRESENT (FAIL)"; else echo "overlay: absent"; fi
+
+echo
+echo "===== 2. 根文件内容（对比 /rootfs.manifest）====="
+if [ -f /rootfs.manifest ]; then
+    sha256sum -c /rootfs.manifest > "$TMP.chk" 2>&1
+    OK=$(grep -c ': OK$' "$TMP.chk")
+    BAD=$(grep -vc ': OK$' "$TMP.chk")
+    echo "checked=$OK  mismatched=$BAD"
+    grep -v ': OK$' "$TMP.chk" | head -20
+else
+    echo "no /rootfs.manifest (build did not generate it)"
+fi
+
+echo
+echo "===== 3. 文件集合 ====="
+find . -xdev $PRUNE -type f -print 2>/dev/null | LC_ALL=C sort > "$TMP.run"
+awk '{print $2}' /rootfs.manifest 2>/dev/null | LC_ALL=C sort > "$TMP.base"
+echo "运行态=$(wc -l < "$TMP.run")  清单=$(wc -l < "$TMP.base")"
+echo "缺失:"; comm -23 "$TMP.base" "$TMP.run" | head -10
+echo "新增:"; comm -13 "$TMP.base" "$TMP.run" | head -10
+
+echo
+echo "===== 4. 状态区 ====="
+du -sh /data 2>/dev/null
+find /data -maxdepth 2 -type f 2>/dev/null | LC_ALL=C sort
+
+echo
+echo "===== 5. 身份封条 ====="
+do_verify; echo "seal_rc=$?"
+
+echo
+echo "===== 6. GPP 校验 ====="
+dd if=/dev/mmcblk0gp0 bs=1M count=767 2>/dev/null | sha256sum
+
+rm -f "$TMP.chk" "$TMP.run" "$TMP.base"
