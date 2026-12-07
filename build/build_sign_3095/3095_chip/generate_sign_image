@@ -4,7 +4,7 @@ PWD=`pwd`
 BUILD_SIGN_DIR=$PWD/../..
 source $BUILD_SIGN_DIR/common
 source $BUILD_SIGN_DIR/bsbc_img_head
-source $BUILD_SIGN_DIR/../version_5.10
+source $BUILD_SIGN_DIR/../version_6.6
 
 #
 #Generate Signatured Binary File

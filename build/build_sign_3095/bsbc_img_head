@@ -1,6 +1,6 @@
 #!/bin/sh
 source $PWD/../../common
-source $PWD/../../../version_5.10
+source $PWD/../../../version_6.6
 
 function bsbc_com_header_fill()
 {

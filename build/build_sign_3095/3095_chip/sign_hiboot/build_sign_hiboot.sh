@@ -4,7 +4,7 @@
 set -e
 WORKING_DIR=$(pwd)
 BUILD_SIGN_DIR=$(pwd)/../..
-source $BUILD_SIGN_DIR/../version_5.10
+source $BUILD_SIGN_DIR/../version_6.6
 source $BUILD_SIGN_DIR/../build_exports
 OUTPUTDIR=$BUILD_SIGN_DIR/../output
 TARGETDIR=$OUTPUTDIR/sign_hiboot
