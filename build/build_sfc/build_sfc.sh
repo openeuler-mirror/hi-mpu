@@ -13,12 +13,12 @@ DOCKER_FILEDIR=${PROJECT_PATH}/custom/open_euler
 source ${TOOLCHAIN_DIR}/environment-setup-aarch64-openeuler-linux
 
 VALID_CHIP_PLATFORMS=("3095")
-VALID_SYSTEMS=("oe" "oe_uniproton" "oe_ubmc")
+VALID_SYSTEMS=("oe" "oe_general" "oe_ubmc")
 
 if read -t 15 -p $'please select your System and Chip_platform:
-System: oe | oe_uniproton | oe_ubmc
+System: oe | oe_general | oe_ubmc
     oe: openEuler System
-    oe_uniproton: openEuler+Uniproton(3+1)System
+    oe_general: openEuler + general drivers
     oe_ubmc: openEuler+Ubmc System
 Chip_platform: 3095
 Option: [debug]
@@ -74,38 +74,36 @@ prepare_check()
 
 	# 3 check zImage is exist?
 	if [ ! -e "$DOCKER_FILEDIR"/zImage* ]; then
-		echo "$DOCKER_FILEDIR/zImage-5.10.0 isn't exist"
+		echo "$DOCKER_FILEDIR/zImage-6.6.0 isn't exist"
 		exit 1
 	fi
 	cp $DOCKER_FILEDIR/openeuler-image-*.rootfs.cpio.gz $DOCKER_FILEDIR/initrd_boot.cpio.gz
-	if [ ! -e "$DOCKER_FILEDIR"/zImage-5.10.0 ]; then
-		mv $DOCKER_FILEDIR/zImage* $DOCKER_FILEDIR/zImage-5.10.0
+	if [ ! -e "$DOCKER_FILEDIR"/zImage-6.6.0 ]; then
+		mv $DOCKER_FILEDIR/zImage* $DOCKER_FILEDIR/zImage-6.6.0
 	fi
 	echo "prepare_check end"
 }
 
 download_linux()
 {
-	echo "downloap_linux begin"
-	# 1 check $OPENSOURCE_DIR/linux5.10 is exist
-	if [ -d "$OPENSOURCE_DIR"/linux5.10 ]; then
-		echo "$OPENSOURCE_DIR/linux5.10 is exist"
+	echo "download_linux begin"
+	# 1 check $OPENSOURCE_DIR/linux6.6 is exist
+	if [ -d "$OPENSOURCE_DIR"/linux6.6 ]; then
+		echo "$OPENSOURCE_DIR/linux6.6 is exist"
 		return 0
 	fi
 
-	# 2 check -toolchain-22.03.sh is exist?
+	# 2 check openEuler-24.03-LTS-SP3.zip is exist?
 	pushd "${OPENSOURCE_DIR}"
-	if [ ! -e "$OPENSOURCE_DIR"/5.10.0-250.0.0.zip ]; then
-		wget --no-check-certificate https://gitee.com/openeuler/kernel/repository/archive/5.10.0-250.0.0.zip
+	if [ ! -e "$OPENSOURCE_DIR"/openEuler-24.03-LTS-SP3.zip ]; then
+		wget --no-check-certificate https://raw.atomgit.com/openeuler/kernel/archive/refs/heads/openEuler-24.03-LTS-SP3.zip
 	fi
 
-	if [ ! -d "$OPENSOURCE_DIR"/5.10.0-250.0.0.zip ]; then
-		unzip 5.10.0-250.0.0.zip
-	fi
-	mv kernel-5.10.0-250.0.0/ linux5.10
+	unzip openEuler-24.03-LTS-SP3.zip
+	mv kernel-openEuler-24.03-LTS-SP3 linux6.6
 	popd
 
-	echo "downloap_linux end"
+	echo "download_linux end"
 }
 
 make_linux()
@@ -118,34 +116,26 @@ make_linux()
 
 	if [ ! -e "$KERNEL_BUILD/arch/arm64/boot/Image" ]; then
 		echo "First build linux!"
-		[ -e $OPENSOURCE_DIR/linux5.10/include/trace/trace.h ] && rm $OPENSOURCE_DIR/linux5.10/include/trace/trace.h
+		[ -e $OPENSOURCE_DIR/linux6.6/include/trace/trace.h ] && rm $OPENSOURCE_DIR/linux6.6/include/trace/trace.h
 		[ -n "$KERNEL_BUILD" ] && rm -rf $KERNEL_BUILD
-		pushd ${PROJECT_PATH}/src/patches/openEuler/
-		if [ ! -e "0001-arm64-add-zImage-support-for-arm64.patch" ]; then
-			wget --no-check-certificate https://gitee.com/yongmao_luo/yocto-meta-openeuler/raw/master/meta-openeuler/recipes-kernel/linux/files/patches/arm64/0001-arm64-add-zImage-support-for-arm64.patch
-		fi
-		popd
-		pushd "${OPENSOURCE_DIR}/linux5.10"
-		cp $DOCKER_FILEDIR/defconfig-kernel $OPENSOURCE_DIR/linux5.10/arch/arm64/configs/defconfig
+		pushd "${OPENSOURCE_DIR}/linux6.6"
+		cp $DOCKER_FILEDIR/defconfig-kernel $OPENSOURCE_DIR/linux6.6/arch/arm64/configs/defconfig
 		set +e
-		patch -p1 -N < ../../src/patches/openEuler/0001-arm64-add-zImage-support-for-arm64.patch
-		patch -p1 -N < ../../src/patches/openEuler/kernel-22.03-lts-sp3-mmc.patch
-		patch -p1 -N < ../../src/patches/openEuler/kernel-support-pfp.patch
-		patch -p1 -N < ../../src/patches/openEuler/kernel-support-ipc.patch
+		patch -p1 -N < ../../src/patches/openEuler/0001-kernel6.6-arm64-add-zImage-support-for-arm64.patch
 		set -e
 		make ARCH=arm64 CROSS_COMPILE=aarch64-openeuler-linux- defconfig O=$KERNEL_BUILD
 		make ARCH=arm64 CROSS_COMPILE=aarch64-openeuler-linux- LOCALVERSION="-openeuler" O=$KERNEL_BUILD -j32
 		popd
 	else
 		if [ "$DEBUG" == "yes" ]; then
-			pushd "${OPENSOURCE_DIR}/linux5.10"
+			pushd "${OPENSOURCE_DIR}/linux6.6"
 			CUSTOM_DEFCONFIG=$DOCKER_FILEDIR/defconfig-kernel
-			OLD_DEFCONFIG=$OPENSOURCE_DIR/linux5.10/arch/arm64/configs/defconfig
+			OLD_DEFCONFIG=$OPENSOURCE_DIR/linux6.6/arch/arm64/configs/defconfig
 
 			if [ "$(md5sum $OLD_DEFCONFIG | awk '{print $1}')" != "$(md5sum $CUSTOM_DEFCONFIG | awk '{print $1}')" ]; then
 				echo "custom/open_euler/defconfig-kernel has been modified!"
-				cp $DOCKER_FILEDIR/defconfig-kernel $OPENSOURCE_DIR/linux5.10/arch/arm64/configs/defconfig
-				[ -e $OPENSOURCE_DIR/linux5.10/include/trace/trace.h ] && rm $OPENSOURCE_DIR/linux5.10/include/trace/trace.h
+				cp $DOCKER_FILEDIR/defconfig-kernel $OPENSOURCE_DIR/linux6.6/arch/arm64/configs/defconfig
+				[ -e $OPENSOURCE_DIR/linux6.6/include/trace/trace.h ] && rm $OPENSOURCE_DIR/linux6.6/include/trace/trace.h
 				[ -n "$KERNEL_BUILD" ] && rm -rf $KERNEL_BUILD
 				make ARCH=arm64 CROSS_COMPILE=aarch64-openeuler-linux- defconfig O=$KERNEL_BUILD
 			fi
@@ -158,7 +148,7 @@ make_linux()
 		cp $KERNEL_BUILD/arch/arm64/boot/zImage $DOCKER_FILEDIR/zImage-debug
 		export ZIMAGE_FILE=zImage-debug
 	else
-		export ZIMAGE_FILE=zImage-5.10.0
+		export ZIMAGE_FILE=zImage-6.6.0
 	fi
 	echo "make_linux end"
 }

@@ -44,6 +44,7 @@ insmod sys_info_drv.ko
 
 ###############  ext driver start##################
 insmod i2c_drv.ko
+insmod ipmb_general_drv.ko    # oe_general 产物，与 ipmb_drv.ko 互斥
 insmod ipmb_drv.ko
 
 insmod p80_drv.ko
@@ -54,6 +55,7 @@ insmod dboot_drv.ko
 insmod pwm_drv.ko
 insmod adc_drv.ko
 insmod bmcrtc_drv.ko
+insmod hostrtc_drv.ko
 
 insmod uart_core.ko
 insmod uartconnect_drv.ko

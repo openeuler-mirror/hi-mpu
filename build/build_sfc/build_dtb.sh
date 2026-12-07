@@ -10,6 +10,8 @@ if [ "$SYS_TYPE" == "oe_uniproton" ]; then
     DTS_FILE_NAME=hi${CHIP_PLATFORM}_mcs_3with1.dts
 elif [ "$SYS_TYPE" == "oe_ubmc" -o "$SYS_TYPE" == "oe_openubmc" ]; then
     DTS_FILE_NAME=hi3095_ubmc.dts
+elif [ "$SYS_TYPE" == "oe_general" ]; then
+    DTS_FILE_NAME=hi${CHIP_PLATFORM}_general.dts
 else
     DTS_FILE_NAME=hi${CHIP_PLATFORM}.dts
 fi

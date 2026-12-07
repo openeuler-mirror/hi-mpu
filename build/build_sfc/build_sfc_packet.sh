@@ -111,9 +111,9 @@ cd boot
 #制作内核镜像
 pushd "${DOCKER_FILE_DIR}"
 if [ "$CHIP_PLATFORM" == "3093" ]; then
-    ./mkimage -A arm -O linux -T kernel -C none -a 0x98280000 -e 0x98280040 -n linux-5.10.0 -d $ZIMAGE_FILE uImage
+    ./mkimage -A arm -O linux -T kernel -C none -a 0x98280000 -e 0x98280040 -n linux-6.6.0 -d $ZIMAGE_FILE uImage
 else
-    ./mkimage -A arm -O linux -T kernel -C none -a 0x98480000 -e 0x98480040 -n linux-5.10.0 -d $ZIMAGE_FILE uImage
+    ./mkimage -A arm -O linux -T kernel -C none -a 0x98480000 -e 0x98480040 -n linux-6.6.0 -d $ZIMAGE_FILE uImage
 fi
 popd
 

@@ -12,9 +12,9 @@ SECUREC_INSTALL_DIR=$SDK_BUILD_DIR/securec_ko
 STRIP_EXEC=$STRIP
 
 # copy securec Makefile adapter
-if [ "${KERNEL_VERSION_MAIN}" == "5.10" ];then
+if [ "${KERNEL_VERSION_MAIN}" == "6.6" ];then
 	mv ${SRCDIR}/${SECUREC_PLATFORM}/src/Makefile ${SRCDIR}/${SECUREC_PLATFORM}/src/Makefile_old
-	cp -r ${SDK_BUILD_DIR}/../../src/non_real_time/adapter_for_hi3093/securec_5.10_makefile ${SRCDIR}/${SECUREC_PLATFORM}/src/Makefile
+	cp -r ${SDK_BUILD_DIR}/../../src/non_real_time/adapter_for_hi3093/securec_6.6_makefile ${SRCDIR}/${SECUREC_PLATFORM}/src/Makefile
 fi
 
 cd ${SRCDIR}/${SECUREC_PLATFORM}/src
@@ -49,7 +49,7 @@ cd ${KERNEL_PATH} && echo "CWD: $(pwd)" && make clean && make O=$SDK_BUILD_DIR/.
 exit_if_error $? ${SECUREC_PLATFORM}=
 
 cd $SRCDIR/${SECUREC_PLATFORM}/src
-if [ "${KERNEL_VERSION_MAIN}" == "5.10" ];then
+if [ "${KERNEL_VERSION_MAIN}" == "6.6" ];then
 	PROJECT_ROOT=$(cd ${SDK_BUILD_DIR}/../.. && pwd)
 	sed "s|${PROJECT_ROOT}/||" Module.symvers > $SECUREC_MODULE_SYMVERS/Module.symvers
 fi
@@ -59,7 +59,7 @@ find . -name '*.ko' -exec cp {} $SECUREC_INSTALL_DIR \;
 
 make clean
 # restore securec Makefile
-if [ "${KERNEL_VERSION_MAIN}" == "5.10" ];then
+if [ "${KERNEL_VERSION_MAIN}" == "6.6" ];then
 	rm -rf ${SRCDIR}/${SECUREC_PLATFORM}/src/Makefile
 	mv ${SRCDIR}/${SECUREC_PLATFORM}/src/Makefile_old ${SRCDIR}/${SECUREC_PLATFORM}/src/Makefile
 fi

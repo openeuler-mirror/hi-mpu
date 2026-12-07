@@ -4,7 +4,7 @@
 set -e
 
 WORKING_DIR=$(pwd)
-KERNEL_SRC_DIR=${WORKING_DIR}/open_source/linux5.10
+KERNEL_SRC_DIR=${WORKING_DIR}/open_source/linux6.6
 SDK_BUILD_DIR=${WORKING_DIR}/build/build_sdk
 OUT_PUT_DIR=${WORKING_DIR}/build/output
 TEMP_SYMVERS_DIR=$SDK_BUILD_DIR/../../tempsymvers

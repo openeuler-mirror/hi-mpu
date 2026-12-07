@@ -41,7 +41,7 @@ chmod 777 *.bin
 
 #生成内核镜像
 pushd "${DOCKER_FILE_DIR}"
-./mkimage -A arm -O linux -T kernel -C none -a 0x98280000 -e 0x98280040 -n linux-5.10.0 -d zImage-5.10.0 uImage
+./mkimage -A arm -O linux -T kernel -C none -a 0x98280000 -e 0x98280040 -n linux-6.6.0 -d zImage-6.6.0 uImage
 popd
 #构建烧片包
 cd $SFC_OUTPUT_PATH
