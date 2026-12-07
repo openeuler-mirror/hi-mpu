@@ -963,7 +963,7 @@ static struct canfd_frame *mttcan_read_rxb_r1(struct net_device *ndev, const voi
             goto exit;
         }
 
-        cfd->len = can_dlc2len((rxb_r1 & RXB_R1_DLC_MASK) >> RXB_R1_DLC_SHIFT);
+        cfd->len = can_fd_dlc2len((rxb_r1 & RXB_R1_DLC_MASK) >> RXB_R1_DLC_SHIFT);
         if (rxb_r1 & RXB_R1_BRS) {
             cfd->flags |= CANFD_BRS;
         }
@@ -974,7 +974,7 @@ static struct canfd_frame *mttcan_read_rxb_r1(struct net_device *ndev, const voi
             goto exit;
         }
 
-        cfd->len = can_dlc2len((rxb_r1 & RXB_R1_DLC_MASK) >> RXB_R1_DLC_SHIFT);
+        cfd->len = can_fd_dlc2len((rxb_r1 & RXB_R1_DLC_MASK) >> RXB_R1_DLC_SHIFT);
         if (cfd->len > CAN_MAX_DLC) {
             cfd->len = CAN_MAX_DLC;
         }
@@ -1165,7 +1165,7 @@ static void mttcan_write_txb_t1(void __iomem *element_addr, struct canfd_frame *
         }
     }
 
-    txb_dlc = can_len2dlc(cf->len);
+    txb_dlc = can_fd_len2dlc(cf->len);
     txb_t1 |= ((u64)txb_dlc << TXB_T1_DLC_SHIFT) & TXB_T1_DLC_MASK;
 
     LOG(LOG_INFO, "txb_t1 = 0x%x", txb_t1);
@@ -1358,7 +1358,7 @@ static u32 mttcan_tx_free_skb(struct net_device *ndev, u32 tc_idx, u32 skb_max, 
             /* struct canfd is compatible with can frame */
             struct canfd_frame *cf = (struct canfd_frame *)skb->data;
             bytes = cf->len;
-            can_free_echo_skb(ndev, tc_idx);
+            can_free_echo_skb(ndev, tc_idx, NULL);
         }
     } else {
         bytes = CAN_ERR_DLC;
@@ -1604,7 +1604,7 @@ void mttcan_tx_cancel_finish(struct net_device *ndev)
 
     while (tx_cancel) {
         tx_cancel_idx = (u32)ffs(tx_cancel) - 1;
-        can_free_echo_skb(ndev, tx_cancel_idx);
+        can_free_echo_skb(ndev, tx_cancel_idx, NULL);
         clear_bit(tx_cancel_idx, (void *)&priv->tx_obj);
         tx_cancel &= ~(1U << tx_cancel_idx);
         ndev_stats->tx_aborted_errors++;
@@ -1628,7 +1628,7 @@ static s32 mttcan_add_tx_request(struct sk_buff *skb, const struct net_device *n
     }
     /* used for local loopback */
     if (skb) {
-        (void)can_put_echo_skb(skb, priv->ndev, txb_idx);
+        (void)can_put_echo_skb(skb, priv->ndev, txb_idx, 0);
     }
     mttcan_write_reg(&priv->addr, REG_TXBAR, (1U << txb_idx));
     raw_spin_unlock_irqrestore(&priv->tx_complete, irq_flags);

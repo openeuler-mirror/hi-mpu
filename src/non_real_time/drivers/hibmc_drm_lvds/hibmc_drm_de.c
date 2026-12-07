@@ -50,8 +50,14 @@ static const struct hibmc_dislay_pll_config hibmc_pll_table[] = {
     {1920, 1200, CRT_PLL1_HS_193MHZ, CRT_PLL2_HS_193MHZ},
 };
 
-int hibmc_plane_atomic_check(struct drm_plane *plane, struct drm_plane_state *state)
+int hibmc_plane_atomic_check(struct drm_plane *plane, struct drm_atomic_state *atomic_state)
 {
+    struct drm_plane_state *state = drm_atomic_get_new_plane_state(atomic_state, plane);
+
+    if (!state) {
+        return 0;
+    }
+
     struct drm_framebuffer *fb = state->fb;
     struct drm_crtc *crtc = state->crtc;
     struct drm_crtc_state *crtc_state;
@@ -98,7 +104,7 @@ int hibmc_plane_atomic_check(struct drm_plane *plane, struct drm_plane_state *st
     return 0;
 }
 
-void hibmc_plane_atomic_update(struct drm_plane *plane, struct drm_plane_state *old_state)
+void hibmc_plane_atomic_update(struct drm_plane *plane, struct drm_atomic_state *atomic_state)
 {
     struct drm_plane_state *state = plane->state;
     u32 reg;
@@ -171,7 +177,7 @@ static void hibmc_crtc_dpms(struct drm_crtc *crtc, unsigned int dpms)
     writel(reg, priv->mmio + HIBMC_CRT_DISP_CTL);
 }
 
-void hibmc_crtc_atomic_enable(struct drm_crtc *crtc, struct drm_crtc_state *old_state)
+void hibmc_crtc_atomic_enable(struct drm_crtc *crtc, struct drm_atomic_state *atomic_state)
 {
     unsigned int reg;
     struct hibmc_drm_private *priv = crtc->dev->dev_private;
@@ -189,7 +195,7 @@ void hibmc_crtc_atomic_enable(struct drm_crtc *crtc, struct drm_crtc_state *old_
     hibmc_crtc_dpms(crtc, HIBMC_CRT_DPMS_ON);
 }
 
-void hibmc_crtc_atomic_disable(struct drm_crtc *crtc, struct drm_crtc_state *old_state)
+void hibmc_crtc_atomic_disable(struct drm_crtc *crtc, struct drm_atomic_state *atomic_state)
 {
     unsigned int reg;
     struct hibmc_drm_private *priv = crtc->dev->dev_private;
@@ -385,7 +391,7 @@ void hibmc_crtc_mode_set_nofb(struct drm_crtc *crtc)
     display_ctrl_adjust(dev, mode, val);
 }
 
-void hibmc_crtc_atomic_begin(struct drm_crtc *crtc, struct drm_crtc_state *old_state)
+void hibmc_crtc_atomic_begin(struct drm_crtc *crtc, struct drm_atomic_state *atomic_state)
 {
         unsigned int reg;
         struct drm_device *dev = crtc->dev;
@@ -404,7 +410,7 @@ void hibmc_crtc_atomic_begin(struct drm_crtc *crtc, struct drm_crtc_state *old_s
         /* We can add more initialization as needed. */
 }
 
-void hibmc_crtc_atomic_flush(struct drm_crtc *crtc, struct drm_crtc_state *old_state)
+void hibmc_crtc_atomic_flush(struct drm_crtc *crtc, struct drm_atomic_state *atomic_state)
 {
     unsigned long flags;
 

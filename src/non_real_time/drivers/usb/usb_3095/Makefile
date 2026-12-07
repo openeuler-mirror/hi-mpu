@@ -79,7 +79,7 @@ dwc3-y += $(DWC3_DIR)/trace.o
 dwc3-y += $(DWC3_DIR)/host.o
 dwc3-y += $(DWC3_DIR)/gadget.o
 dwc3-y += $(DWC3_DIR)/ep0.o
-dwc3-y += $(DWC3_DIR)/debugfs.o
+dwc3-$(CONFIG_DEBUG_FS) += $(DWC3_DIR)/debugfs.o
 dwc3-y += $(DWC3_DIR)/drd.o
 dwc3-y += $(DWC3_DIR)/drd_cdev.o
 
@@ -93,7 +93,6 @@ all:
 	cp -rf $(USB_HOST_DIR) .
 	cp -rf $(USB_KERNEL_SOURCE_DIR)/drd_cdev.* $(DWC3_DIR)/
 
-	cp $(DWC3_DIR)/trace.h ${KERNEL_PATH}/include/trace
 	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} modules -j${COMPILE_PROCESS_NUM}
 clean:
 	make -C $(KERNEL_PATH) O=$(KERNEL_BUILD) M=${MODULE_MAKE} clean

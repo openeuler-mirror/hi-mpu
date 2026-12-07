@@ -12,7 +12,9 @@
 #include "usb_hal.h"
 #include "usb_debugfs.h"
 
+#ifndef MIN
 #define MIN(a, b)       ((a) < (b) ? (a) : (b))
+#endif
 
 #define USB_DFX_FLAGS_ERR_INT BIT(0)
 #define USB_DFX_FLAGS_BIT_ERR BIT(1)

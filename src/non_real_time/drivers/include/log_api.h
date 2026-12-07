@@ -8,7 +8,7 @@
 #ifndef __LOG_API_H__
 #define __LOG_API_H__
 
-#include <stdarg.h>
+#include <linux/stdarg.h>
 
 enum log_level {
     LOG_EMERG = 0,

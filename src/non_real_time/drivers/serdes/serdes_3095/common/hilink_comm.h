@@ -41,8 +41,12 @@
 #define OUTOF_RANGE(val, low, high) (((val) < (low)) || ((val) > (high)))
 #define IN_RANGE(val, low, high) (((val) >= (low)) && ((val) <= (high)))
 
+#ifndef MIN
 #define MIN(a, b)       ((a) < (b) ? (a) : (b))
+#endif
+#ifndef MAX
 #define MAX(a, b)       ((a) > (b) ? (a) : (b))
+#endif
 #define LIMIT(x, l, h)  ((x) < (l)) ? (l) : (((x) > (h)) ? (h) : (x))
 
 #endif

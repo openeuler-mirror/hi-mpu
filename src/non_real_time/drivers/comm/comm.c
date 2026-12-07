@@ -173,7 +173,7 @@ s32 comm_init_dev(cdev_st *p_dev, const struct file_operations *pfoprs, const s8
     }
 
     /* create device class. */
-    p_dev->dev_class = class_create(THIS_MODULE, pdevname);
+    p_dev->dev_class = class_create(pdevname);
     if (IS_ERR(p_dev->dev_class)) {
         ret = PTR_ERR(p_dev->dev_class);
 

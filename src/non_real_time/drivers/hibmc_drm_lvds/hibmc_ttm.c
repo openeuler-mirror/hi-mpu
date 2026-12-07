@@ -32,11 +32,11 @@ int hibmc_mm_init(struct hibmc_drm_private *hibmc)
 
 void hibmc_mm_fini(struct hibmc_drm_private *hibmc)
 {
-    if (!hibmc->dev->vram_mm) {
-        return;
-    }
-
-    drm_vram_helper_release_mm(hibmc->dev);
+    /*
+     * 6.6 起 VRAM MM 由 drmm_vram_helper_init() 注册的 drmm action
+     * 在 drm_dev_put() 时自动释放，无需手工清理。
+     */
+    (void)hibmc;
 }
 
 int hibmc_dumb_create(struct drm_file *file, struct drm_device *dev, struct drm_mode_create_dumb *args)

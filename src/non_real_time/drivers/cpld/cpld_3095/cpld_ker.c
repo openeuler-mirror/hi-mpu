@@ -1332,7 +1332,7 @@ static s32 cpld_mmap(struct file *filp, struct vm_area_struct *vma)
         return -EINVAL;
     }
 
-    vma->vm_flags |= VM_IO;
+    vm_flags_set(vma, VM_IO);
     vma->vm_page_prot = pgprot_noncached(vma->vm_page_prot);
 
     /* remap page range */

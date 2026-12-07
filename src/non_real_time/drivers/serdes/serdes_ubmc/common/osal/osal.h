@@ -8,7 +8,7 @@
 #ifndef HILINK_OSAL_H
 #define HILINK_OSAL_H
 
-#include <stdarg.h>
+#include <linux/stdarg.h>
 #include "comm_knl_api.h"
 
 #define OSAL_TO_LOWER(c) (unsigned char)((((c) >= 'A') && ((c) <= 'Z')) ? ((c) + ('a' - 'A')) : (c))

@@ -18,8 +18,6 @@
 
 #include "comm_knl_api.h"
 
-#define PLAT_SOURCE_SIZE 2
-
 struct drm_device;
 
 struct hibmc_lvds {
@@ -42,6 +40,8 @@ struct hibmc_drm_private {
     struct drm_crtc crtc;
     struct hibmc_lvds lvds;
     bool mode_config_initialized;
+    bool irq_installed;
+    int irq;
 };
 
 static inline struct hibmc_lvds *to_hibmc_lvds(struct drm_connector *connector)

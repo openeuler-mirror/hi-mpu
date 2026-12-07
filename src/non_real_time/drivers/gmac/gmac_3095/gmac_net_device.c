@@ -175,7 +175,7 @@ s32 gmac_set_mac_addr(struct net_device *net_dev, void *pstPtr)
     GMAC_REG_WRITE((net_dev->base_addr + GMAC_CSR_FD_FC_ADDR_HIGH_OFFSET_ADDR), ulMacAddrHig);
 
     /* Write the MAC address into the net_device structure. */
-    (void)memcpy_s(net_dev->dev_addr, net_dev->addr_len, pstAddr->sa_data, net_dev->addr_len);
+    eth_hw_addr_set(net_dev, (const u8 *)pstAddr->sa_data);
 
     return GMAC_OK;
 }

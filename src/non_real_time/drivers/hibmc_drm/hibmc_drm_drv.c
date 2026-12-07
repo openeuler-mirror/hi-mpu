@@ -11,12 +11,14 @@
 #include <linux/platform_device.h>
 #include <linux/kthread.h>
 #include <linux/delay.h>
+#include <linux/interrupt.h>
 
 #include <drm/drm_probe_helper.h>
 #include <drm/drm_atomic_helper.h>
 #include <drm/drm_drv.h>
 #include <drm/drm_gem_vram_helper.h>
-#include <drm/drm_irq.h>
+#include <drm/drm_aperture.h>
+#include <drm/drm_fbdev_generic.h>
 #include <drm/drm_managed.h>
 #include <drm/drm_vblank.h>
 #include "comm_knl_api.h"
@@ -25,12 +27,9 @@
 
 #include "dp/dp_reg.h"
 
-#define PLAT_SOURCE_LEN  2
 #define MAX_WIDTH 1920
 #define MAX_HEIGHT 1200
 #define PREFERRED_DEPTH 32
-
-#define PLAT_SOURCE_LEN  2
 
 DEFINE_DRM_GEM_FOPS(hibmc_fops);
 
@@ -41,6 +40,10 @@ static irqreturn_t hibmc_drm_interrupt(int irq, void *arg)
     u32 status;
 
     status = readl(priv->mmio + HIBMC_RAW_INTERRUPT);
+    if (!status) {
+        return IRQ_NONE;
+    }
+
     if (status & HIBMC_RAW_INTERRUPT_VBLANK(1)) {
         writel(HIBMC_RAW_INTERRUPT_VBLANK(1),
             priv->mmio + HIBMC_RAW_INTERRUPT);
@@ -63,7 +66,7 @@ static irqreturn_t hibmc_dp_interrupt(int irq, void *arg)
         return IRQ_WAKE_THREAD;
     }
 
-    return IRQ_HANDLED;
+    return IRQ_NONE;
 }
 
 static struct drm_driver hibmc_driver = {
@@ -76,9 +79,7 @@ static struct drm_driver hibmc_driver = {
     .minor          = 0,
     .debugfs_init           = drm_vram_mm_debugfs_init,
     .dumb_create            = hibmc_dumb_create,
-    .dumb_map_offset        = drm_gem_vram_driver_dumb_mmap_offset,
-    .gem_prime_mmap     = drm_gem_prime_mmap,
-    .irq_handler        = hibmc_drm_interrupt,
+    .dumb_map_offset        = drm_gem_ttm_dumb_map_offset,
 };
 
 static int __maybe_unused hibmc_pm_suspend(struct device *dev)
@@ -110,7 +111,6 @@ static int hibmc_kms_init(struct hibmc_drm_private *priv)
     priv->dev->mode_config.min_height = 0;
     priv->dev->mode_config.max_width = MAX_WIDTH;
     priv->dev->mode_config.max_height = MAX_HEIGHT;
-    priv->dev->mode_config.fb_base = priv->fb_base;
     priv->dev->mode_config.preferred_depth = PREFERRED_DEPTH;
     priv->dev->mode_config.prefer_shadow = 1;
     priv->dev->mode_config.funcs = (void *)&hibmc_mode_funcs;
@@ -289,10 +289,15 @@ static int hibmc_unload(struct drm_device *dev)
 {
     struct hibmc_drm_private *priv = dev->dev_private;
 
+    if (!priv) {
+        return 0;
+    }
+
     drm_atomic_helper_shutdown(dev);
 
-    if (dev->irq_enabled) {
-        drm_irq_uninstall(dev);
+    if (priv->irq_installed) {
+        free_irq(priv->irq, dev);
+        priv->irq_installed = false;
     }
 
     hibmc_kms_fini(priv);
@@ -305,6 +310,7 @@ static int hibmc_unload(struct drm_device *dev)
 
 static int hibmc_msi_init(struct drm_device *dev)
 {
+    struct hibmc_drm_private *priv = dev->dev_private;
     struct platform_device *pdev = to_platform_device(dev->dev);
     int dp_irq;
     int gpu_irq;
@@ -312,19 +318,26 @@ static int hibmc_msi_init(struct drm_device *dev)
 
     gpu_irq = platform_get_irq(pdev, 0);
     dp_irq = platform_get_irq(pdev, 1);
+    if (gpu_irq < 0 || dp_irq < 0) {
+        drm_err(dev, "get irq failed: gpu %d, dp %d\n", gpu_irq, dp_irq);
+        return gpu_irq < 0 ? gpu_irq : dp_irq;
+    }
     drm_info(dev, "gpu irq is 0x%d, dp irq is 0x%x\n", gpu_irq, dp_irq);
-    dev->irq = gpu_irq;
-    ret = drm_irq_install(dev, dev->irq);
+    priv->irq = gpu_irq;
+    ret = request_irq(priv->irq, hibmc_drm_interrupt, IRQF_SHARED, "hibmc", dev);
     if (ret) {
         drm_err(dev, "install irq failed: %d\n", ret);
         return ret;
     }
+    priv->irq_installed = true;
 
     /* PCI devices require shared interrupts. */
     ret = devm_request_threaded_irq(&pdev->dev, dp_irq, hibmc_dp_interrupt, hibmc_dp_hpd_isr, IRQF_SHARED,
                                     "hpd", dev);
     if (ret) {
         drm_err(dev, "request dp irq failed: %d\n", ret);
+        free_irq(priv->irq, dev);
+        priv->irq_installed = false;
         return ret;
     }
 
@@ -347,19 +360,14 @@ static int hibmc_hw_and_drm_init(struct hibmc_drm_private *priv, struct drm_devi
     ret = hibmc_mm_init(priv);
     if (ret) {
         drm_err(dev, "failed to initialize mm: %d\n", ret);
-        goto err_mm;
+        return ret;
     }
 
     ret = hibmc_kms_init(priv);
     if (ret) {
         drm_err(dev, "failed to initialize kms: %d\n", ret);
-        goto err_mm;
     }
 
-    return ret;
-
-err_mm:
-    hibmc_mm_fini(priv);
     return ret;
 }
 
@@ -377,7 +385,7 @@ static int hibmc_load(struct drm_device *dev)
     ret = hibmc_hw_and_drm_init(priv, dev);
     if (ret) {
         drm_err(dev, "failed to initialize drm and gpu hw: %d\n", ret);
-        goto err_hw;
+        goto err_kms;
     }
 
     ret = drm_vblank_init(dev, dev->mode_config.num_crtc);
@@ -400,38 +408,14 @@ static int hibmc_load(struct drm_device *dev)
 err_kms:
     hibmc_kms_fini(priv);
     hibmc_mm_fini(priv);
-err_hw:
     dev->dev_private = NULL;
 
     return ret;
 }
 
-static int hibmc_ap_init(struct platform_device *pdev)
+static int hibmc_ap_init(void)
 {
-    struct apertures_struct *ap;
-    struct resource *reg_res;
-    u32 idx;
-    int ret = 0;
-
-    ap = alloc_apertures(1);
-    if (!ap) {
-        DRM_ERROR("failed to alloc apertures!\n");
-        return -ENOMEM;
-    }
-
-    for (idx = 0; idx < PLAT_SOURCE_SIZE; idx++) {
-        reg_res = platform_get_resource(pdev, IORESOURCE_MEM, idx);
-        ap->ranges[idx].base = reg_res->start;
-        ap->ranges[idx].size = resource_size(reg_res);
-    }
-
-    ret = drm_fb_helper_remove_conflicting_framebuffers(ap, "hibmcdrmfb", false);
-    if (ret) {
-        DRM_ERROR("remove congilicting fb failed\n");
-    }
-
-    kfree(ap);
-    return ret;
+    return drm_aperture_remove_framebuffers(&hibmc_driver);
 }
 
 static int hibmc_probe(struct platform_device *pdev)
@@ -439,7 +423,7 @@ static int hibmc_probe(struct platform_device *pdev)
     struct drm_device *dev;
     s32 ret;
 
-    ret = hibmc_ap_init(pdev);
+    ret = hibmc_ap_init();
     if (ret) {
         return ret;
     }
@@ -447,7 +431,7 @@ static int hibmc_probe(struct platform_device *pdev)
     dev = drm_dev_alloc(&hibmc_driver, &pdev->dev);
     if (IS_ERR(dev)) {
         DRM_ERROR("failed to allocate drm_device\n");
-        ret = PTR_ERR(dev);
+        return PTR_ERR(dev);
     }
 
     dev->dev = &pdev->dev;
@@ -456,6 +440,8 @@ static int hibmc_probe(struct platform_device *pdev)
     ret = hibmc_load(dev);
     if (ret) {
         drm_err(dev, "failed to load hibmc: %d\n", ret);
+        drm_dev_put(dev);
+        return ret;
     }
 
     ret = drm_dev_register(dev, 0);

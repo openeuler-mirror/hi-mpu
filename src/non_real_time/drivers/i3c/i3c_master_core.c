@@ -143,15 +143,13 @@ static s32 i3c_master_getpid_locked(struct i3c_master_controller *controller, u8
     return 0;
 }
 
-s32 i3c_master_unregister(struct i3c_master_controller *controller)
+void hibmc_i3c_master_unregister(struct i3c_master_controller *controller)
 {
     if (!controller) {
-        return 0;
+        return;
     }
 
     hs_i3c_master_bus_cleanup(controller);
-
-    return 0;
 }
 
 s32 i3c_dev_do_priv_xfers_locked(hibmc_i3c_master *master, struct i3c_priv_xfer *xfers, u32 nxfers, u16 addr)
