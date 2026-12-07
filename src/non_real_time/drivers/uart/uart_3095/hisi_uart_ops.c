@@ -471,7 +471,7 @@ static void uart_update_port_status_mask(struct uart_port *port, struct ktermios
  输出参数  : 无
  返 回 值  : void
 *****************************************************************************/
-static void uart_set_termios(struct uart_port *port, struct ktermios *termios_arg, struct ktermios *old)
+static void uart_set_termios(struct uart_port *port, struct ktermios *termios_arg, const struct ktermios *old)
 {
     struct uart_dw_port *udp = (struct uart_dw_port *)(uintptr_t)port;
     u32 old_cr, lcr_h, baud, quot;

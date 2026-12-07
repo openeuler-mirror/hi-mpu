@@ -908,7 +908,7 @@ static s32 sol_remove(struct platform_device *pdev)
 }
 
 static const struct of_device_id g_sol_match[] = {
-    { .compatible = "hisilicon, hibmc-sol" },
+    { .compatible = "hisilicon,hibmc-sol" },
     {}
 };
 
