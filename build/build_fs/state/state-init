@@ -36,7 +36,10 @@ if [ ! -f "$ID/.sealed" ]; then
         else
             : > "$ID/$f"
         fi
-        chmod 600 "$ID/$f"
+        case "$f" in
+            passwd|group)  chmod 644 "$ID/$f" ;;
+            shadow|gshadow) chmod 600 "$ID/$f" ;;
+        esac
     done
     do_seal || die "seal failed"
     touch "$STATE/.provisioned"

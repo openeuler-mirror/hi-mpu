@@ -57,5 +57,19 @@ else
     bind_one /data/var/lib /var/lib || exit 1
 fi
 
+# 服务兜底：rcS.d 缺链接的历史版本里，显式拉起 networking + sshd
+if [ ! -e /etc/rcS.d/S40networking ]; then
+	if [ -x /etc/init.d/networking ]; then
+		say "fallback: starting networking"
+		/etc/init.d/networking start || warn "networking start failed"
+	fi
+fi
+if [ ! -e /etc/rcS.d/S41sshd ]; then
+	if [ -x /etc/init.d/sshd ]; then
+		say "fallback: starting sshd"
+		/etc/init.d/sshd start || warn "sshd start failed"
+	fi
+fi
+
 say "state mounted (root ro, no overlay)"
 echo "$(date '+%Y-%m-%d %H:%M:%S') state-setup ok" >> /data/log/state.log

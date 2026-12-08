@@ -607,6 +607,13 @@ prepare_readonly_rootfs()
 	# 6) 状态挂载脚本挂到 rcS.d 前段
 	ln -sf /usr/sbin/state-setup etc/rcS.d/S10state
 	[ -L etc/rcS.d/S10state ] || { echo "[ro-rootfs] ASSERT FAIL: S10state 未创建" >&2; exit 1; }
+
+	# 6.5) networking / sshd 挂回启动序列（去 overlay 后必须显式补回，否则网口不可达）
+	ln -sf ../init.d/networking etc/rcS.d/S40networking
+	ln -sf ../init.d/sshd etc/rcS.d/S41sshd
+	[ -L etc/rcS.d/S40networking ] || { echo "[ro-rootfs] ASSERT FAIL: S40networking 未创建" >&2; exit 1; }
+	[ -L etc/rcS.d/S41sshd ] || { echo "[ro-rootfs] ASSERT FAIL: S41sshd 未创建" >&2; exit 1; }
+
 	mkdir -p data
 
 	# 7) sshd：host key 放状态区，允许口令登录
@@ -616,6 +623,17 @@ prepare_readonly_rootfs()
 	       -e '/^[[:space:]]*UsePAM[[:space:]]/d' etc/ssh/sshd_config
 	cat >> etc/ssh/sshd_config <<'SSHD'
 
+# 本内核未编译 IPv6：sshd 默认 AddressFamily=any 会尝试绑定 IPv6 套接字，
+# 报 "socket: Address family not supported by protocol" 后直接退出。
+# 显式限定 IPv4，避免 sshd 起不来。
+AddressFamily inet
+
+# 本板 PAM 的 pam_setcred() 对 root 返回 EACCES，keyboard-interactive 认证
+# 通过后 sshd 会 fatal 并掐断会话；password 走原生 shadow 路径正常。
+# 禁用键盘交互认证，强制客户端走 password。
+KbdInteractiveAuthentication no
+ChallengeResponseAuthentication no
+
 # host keys live on the state partition
 HostKey /data/ssh/ssh_host_ed25519_key
 HostKey /data/ssh/ssh_host_rsa_key
@@ -623,10 +641,26 @@ PermitRootLogin yes
 PasswordAuthentication yes
 UsePAM yes
 SSHD
+	assert_ro_grep '^AddressFamily inet' etc/ssh/sshd_config
+	assert_ro_grep '^KbdInteractiveAuthentication no' etc/ssh/sshd_config
 	assert_ro_grep '^HostKey /data/ssh/ssh_host_ed25519_key' etc/ssh/sshd_config
+
+	# 7.6) sshd 启动方式：start-stop-daemon -b 后台化 + sshd -D 前台运行。
+	# 板上实测：sshd 自带 fork 后台化后进程消失（ps 不可见），而 -D 前台可正常监听；
+	# 改由 start-stop-daemon -b 负责后台化并写 pidfile，-E 把错误落到 tmpfs，
+	# 避免“启动打印 done 但进程已死”的静默失败。
+	sed -i 's|start-stop-daemon -S -p $PIDFILE -x /usr/sbin/sshd -- $SSHD_OPTS|start-stop-daemon -S -b -m -p $PIDFILE -x /usr/sbin/sshd -- $SSHD_OPTS -D -E /var/run/sshd.log|g' etc/init.d/sshd
+	assert_ro_grep 'start-stop-daemon -S -b -m -p $PIDFILE' etc/init.d/sshd
 	assert_ro_grep '^PasswordAuthentication yes' etc/ssh/sshd_config
 	assert_ro_absent '^PasswordAuthentication no' etc/ssh/sshd_config
 
+
+	# 7.5) 网络默认模板：eth1 加 auto（保持 dhcp 环境无关；
+	# 需要静态 IP 的环境改一次 /data/etc/interfaces 即持久）
+	if grep -q '^iface eth1 inet dhcp' etc/network/interfaces; then
+		sed -i '/^iface eth1 inet dhcp/i auto eth1' etc/network/interfaces
+	fi
+	assert_ro_grep '^auto eth1' etc/network/interfaces
 
 	# 8) 生成身份模板（root 置空；软链由 state.conf 建立）
 	mkdir -p etc/identity.tmpl
