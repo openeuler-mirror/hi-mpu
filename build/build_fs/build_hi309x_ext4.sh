@@ -577,12 +577,13 @@ prepare_readonly_rootfs()
 	sed -i 's#^ttyS0::respawn:/sbin/getty#ttyS0::respawn:/usr/sbin/state-getty#' etc/inittab
 	assert_ro_grep 'state-getty' etc/inittab
 
-	# 3) checkroot 强制 ro
+	# 3) checkroot 强制 ro（仅安全启动；非安全启动根保持 rw）
 	if ! grep -q 'force ro root' etc/init.d/checkroot.sh; then
-		sed -i '/^exec 0>&9 9>&-$/a [ "$ROOTFS_READ_ONLY" = "yes" ] \&\& rootmode=ro   # force ro root' \
+		sed -i '/^exec 0>&9 9>&-$/a [ "$ROOTFS_READ_ONLY" = "yes" ] \&\& _bc_sec=$(cat /proc/device-tree/boot_core/secure 2>/dev/null) \&\& [ "$_bc_sec" != "0" ] \&\& rootmode=ro   # force ro root (secure only)' \
 			etc/init.d/checkroot.sh
 	fi
 	assert_ro_grep 'force ro root' etc/init.d/checkroot.sh
+	assert_ro_grep 'boot_core/secure' etc/init.d/checkroot.sh
 
 	# 4) 摘掉 volatile / postinst 机制（它们默认根可写）
 	rm -f etc/rcS.d/S29read-only-rootfs-hook.sh

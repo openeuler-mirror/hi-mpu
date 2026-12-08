@@ -19,6 +19,10 @@ fi
 
 /usr/sbin/state-init || { warn "state-init failed"; exit 1; }
 
+# 播种后立即应用主机名（inittab 的 hostname 调用早于本脚本，首启会读到缺失）
+/bin/busybox hostname -F /etc/hostname 2>/dev/null \
+    || /bin/busybox hostname "$(cat /etc/state.tmpl/hostname 2>/dev/null)" 2>/dev/null
+
 mkdir -p /var/volatile/log /var/volatile/tmp 2>/dev/null
 chmod 755  /var/volatile/log 2>/dev/null
 chmod 1777 /var/volatile/tmp 2>/dev/null

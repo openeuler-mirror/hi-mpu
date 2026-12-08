@@ -9,6 +9,14 @@
 
 . /usr/sbin/state-lib.sh
 
+# 非安全启动（boot_core/secure = 0）：不强制首启设密码，直接进正常登录
+# 安全启动（该节点为 1 或不存在）：保持原有首启设密码流程（>=8 位）
+_bc_sec=$(cat /sys/firmware/devicetree/base/boot_core/secure 2>/dev/null \
+          || cat /proc/device-tree/boot_core/secure 2>/dev/null)
+if [ "$_bc_sec" = "0" ]; then
+    exec /sbin/getty "$@"
+fi
+
 TTY=/dev/ttyS0
 
 needs_setup() {

@@ -53,6 +53,8 @@ if [ -f "$CONF" ]; then
         case "$type" in
             seed)
                 if [ ! -e "$source" ]; then
+                    # 目标可能是坏/自循环软链（p1 残留旧 rootfs 的 /etc/* 时），先清掉
+                    [ -L "$source" ] && rm -f "$source"
                     tpl="/etc/state.tmpl/$(basename "$target")"
                     if [ -f "$tpl" ]; then
                         cp -p "$tpl" "$source"

@@ -53,6 +53,29 @@ ensure_partition_exists() {
     return 0
 }
 
+# ===== 非安全启动：p1 作为根，沿用原有逻辑 =====
+if [ "$IS_SECURE_BOOT" = "0" ]; then
+    echo "[INIT] NON-SECURE BOOT MODE detected"
+    ensure_partition_exists
+    mkdir -p /mnt/newroot
+    umount /dev/mmcblk0p1 2>/dev/null
+
+    if ! mount -t ext4 -o rw /dev/mmcblk0p1 /mnt/newroot; then
+        echo "[INIT] FATAL: cannot mount /dev/mmcblk0p1 for non-secure boot"
+        exec /bin/sh
+    fi
+
+    echo "[INIT] non-secure root mounted, switching root"
+    umount /sys
+    umount /proc
+    exec /sbin/switch_root /mnt/newroot /sbin/init
+
+    # exec 成功不会返回；走到这里说明 switch_root 失败，
+    # 必须停住，不能继续执行下面的安全启动路径
+    echo "[INIT] FATAL: switch_root failed in non-secure boot"
+    exec /bin/sh
+fi
+
 # ===== 唯一启动路径：GP 只读根 + p1 状态区 =====
 echo "[INIT] boot: GPP read-only root + state partition"
 
