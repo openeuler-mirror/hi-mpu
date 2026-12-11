@@ -342,16 +342,11 @@ static s32 gmac_reset_chip(struct net_device *net_dev, u32 mac_num)
     return GMAC_OK;
 }
 
-static void gmac_chip_init_default_mac_set(const struct net_device *dev, s32 index)
+static void gmac_chip_init_default_mac_set(struct net_device *dev, s32 index)
 {
-    dev->dev_addr[0] = 0x08;        /* mac addr[0] is 0x08 */
-    dev->dev_addr[1] = (u8)index;   /* mac addr[1] changes widh index */
-    dev->dev_addr[2] = 0x08;        /* mac addr[2] is 0x08 */
-    dev->dev_addr[3] = 0x08;        /* mac addr[3] is 0x08 */
-    dev->dev_addr[4] = 0x08;        /* mac addr[4] is 0x08 */
-    dev->dev_addr[5] = 0x08;        /* mac addr[5] is 0x08 */
+    u8 mac_addr[ETH_ALEN] = {0x08, (u8)index, 0x08, 0x08, 0x08, 0x08};
 
-    return;
+    eth_hw_addr_set(dev, mac_addr);
 }
 
 static void gmac_chip_init_mac_config(const struct net_device *dev)
@@ -404,7 +399,7 @@ static s32 gmac_chip_init_input_parse_mode(unsigned long base_addr)
     return gmac_hw_set_pkt_input_parse_mode(base_addr, &rx_pkt_mode);
 }
 
-static s32 gmac_chip_init1(const struct net_device *dev, s32 index)
+static s32 gmac_chip_init1(struct net_device *dev, s32 index)
 {
     unsigned long base_addr = dev->base_addr;
     s32 ret;
@@ -499,7 +494,7 @@ static s32 gmac_chip_init2(const struct net_device *dev, gmac_private_s *gmac_pr
     return 0;
 }
 
-static s32 gmac_chip_init(const struct net_device *dev, gmac_private_s *gmac_priv, s32 index)
+static s32 gmac_chip_init(struct net_device *dev, gmac_private_s *gmac_priv, s32 index)
 {
     s32 ret;
 
@@ -617,9 +612,9 @@ static s32 gmac_txrx_init(struct net_device *net_dev, gmac_private_s *gmac_priv,
     spin_lock_init(&gmac_priv->mac_lock);
 
     if (g_rx_mode && (gmac_is_sgmii_port(mac_num))) {
-        netif_napi_add(net_dev, &gmac_priv->napi, gmac_eth_rx, 128); /* config budget 128 */
+        netif_napi_add_weight(net_dev, &gmac_priv->napi, gmac_eth_rx, 128); /* config budget 128 */
     } else {
-        netif_napi_add(net_dev, &gmac_priv->napi, gmac_eth_rx, 64); /* config budget 64 */
+        netif_napi_add_weight(net_dev, &gmac_priv->napi, gmac_eth_rx, 64); /* config budget 64 */
     }
 
     tasklet_init(&gmac_priv->tx_free_tasklet, gmac_tx_free_bd, (unsigned long)(uintptr_t)net_dev);

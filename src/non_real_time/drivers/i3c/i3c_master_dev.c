@@ -153,7 +153,6 @@ static int i3c_dev_remove(struct platform_device *pdev)
 {
     i3c_host_priv_info *priv = platform_get_drvdata(pdev);
     u32 index;
-    s32 ret;
 
     misc_deregister(&priv->miscdev);
 
@@ -175,10 +174,7 @@ static int i3c_dev_remove(struct platform_device *pdev)
             free_irq(priv->master[index]->irq, priv->master[index]);
         }
 
-        ret = i3c_master_unregister(&priv->master[index]->base);
-        if (ret) {
-            LOG(LOG_ERROR, "unregister index[%u] failed, ret = 0x%x", index, ret);
-        }
+        hibmc_i3c_master_unregister(&priv->master[index]->base);
     }
 
     return 0;

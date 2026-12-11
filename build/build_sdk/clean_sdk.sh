@@ -4,7 +4,7 @@
 set -e
 
 SDK_BUILD_DIR=$(pwd)
-MODULE_ORDER_LIST='log comm io_config timer watchdog bmcrtc mdio \
+MODULE_ORDER_LIST='log comm io_config timer watchdog bmcrtc hostrtc mdio \
                    gmac gpio hw_lock spi i2c i2c_hi309x peci pwm sfccom \
                    uart_connect uart sol dboot sdio adc usb_core usb trng \
                    local_bus pcie hisi_can devmem \

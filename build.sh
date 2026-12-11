@@ -33,15 +33,14 @@ OEE_COMPILER_DIR=${BUILD_OUTPUT_DIR}/oee_compiler
 
 TOOLCHAIN_SCRIPT=openeuler-glibc-x86_64-openeuler-image-aarch64-qemu-aarch64-toolchain-24.03-LTS.sh
 
-VALID_SYSTEMS=("oe" "oe_uniproton" "oe_ubmc" "oe_openubmc")
+VALID_SYSTEMS=("oe" "oe_general" "oe_ubmc")
 VALID_CHIP_PLATFORMS=("3095")
 
 if read -t 15 -p $'please select your System and Chip_platform:
-System: oe | oe_uniproton | oe_ubmc | oe_openubmc
+System: oe | oe_general | oe_ubmc
     oe: openEuler System
-    oe_uniproton: openEuler+Uniproton(3+1)System
+    oe_general: openEuler System with general drivers
     oe_ubmc: openEuler+Ubmc System
-    oe_openubmc: openEuler+Ubmc for openUBMC Community
 Chip_platform: 3095
 Option: [debug]
 Suppose: oe 3095\x0a:' SYS_TYPE CHIP_PLATFORM DEBUG_INPUT
@@ -104,12 +103,12 @@ prepare_check()
 
 	# 3 check zImage is exist?
 	if [ ! -e "$DOCKER_FILEDIR"/zImage* ]; then
-		echo "$DOCKER_FILEDIR/zImage-5.10.0 isn't exist"
+		echo "$DOCKER_FILEDIR/zImage-6.6.0 isn't exist"
 		exit 1
 	fi
 	cp $DOCKER_FILEDIR/openeuler-image-*.rootfs.cpio.gz $DOCKER_FILEDIR/initrd_boot.cpio.gz
-	if [ ! -e "$DOCKER_FILEDIR"/zImage-5.10.0 ]; then
-		mv $DOCKER_FILEDIR/zImage* $DOCKER_FILEDIR/zImage-5.10.0
+	if [ ! -e "$DOCKER_FILEDIR"/zImage-6.6.0 ]; then
+		mv $DOCKER_FILEDIR/zImage* $DOCKER_FILEDIR/zImage-6.6.0
 	fi
 	echo "prepare_check end"
 }
@@ -133,26 +132,24 @@ prepare_dir()
 
 download_linux()
 {
-	echo "downloap_linux begin"
-	# 1 check $OPENSOURCE_DIR/linux5.10 is exist
-	if [ -d "$OPENSOURCE_DIR"/linux5.10 ]; then
-		echo "$OPENSOURCE_DIR/linux5.10 is exist"
+	echo "download_linux begin"
+	# 1 check $OPENSOURCE_DIR/linux6.6 is exist
+	if [ -d "$OPENSOURCE_DIR"/linux6.6 ]; then
+		echo "$OPENSOURCE_DIR/linux6.6 is exist"
 		return 0
 	fi
 
-	# 2 check -toolchain-22.03.sh is exist?
+	# 2 check openEuler-24.03-LTS-SP3.zip is exist?
 	pushd "${OPENSOURCE_DIR}"
-	if [ ! -e "$OPENSOURCE_DIR"/5.10.0-250.0.0.zip ]; then
-		wget --no-check-certificate https://gitee.com/openeuler/kernel/repository/archive/5.10.0-250.0.0.zip
+	if [ ! -e "$OPENSOURCE_DIR"/openEuler-24.03-LTS-SP3.zip ]; then
+		wget --no-check-certificate https://raw.atomgit.com/openeuler/kernel/archive/refs/heads/openEuler-24.03-LTS-SP3.zip
 	fi
 
-	if [ ! -d "$OPENSOURCE_DIR"/5.10.0-250.0.0.zip ]; then
-		unzip 5.10.0-250.0.0.zip
-	fi
-	mv kernel-5.10.0-250.0.0/ linux5.10
+	unzip openEuler-24.03-LTS-SP3.zip
+	mv kernel-openEuler-24.03-LTS-SP3 linux6.6
 	popd
 
-	echo "downloap_linux end"
+	echo "download_linux end"
 }
 
 make_linux()
@@ -165,34 +162,27 @@ make_linux()
 
 	if [ ! -e "$KERNEL_BUILD/arch/arm64/boot/Image" ]; then
 		echo "First build linux!"
-		[ -e $OPENSOURCE_DIR/linux5.10/include/trace/trace.h ] && rm $OPENSOURCE_DIR/linux5.10/include/trace/trace.h
+		[ -e $OPENSOURCE_DIR/linux6.6/include/trace/trace.h ] && rm $OPENSOURCE_DIR/linux6.6/include/trace/trace.h
 		[ -n "$KERNEL_BUILD" ] && rm -rf $KERNEL_BUILD
-		pushd ${WORKING_DIR}/src/patches/openEuler/
-		if [ ! -e "0001-arm64-add-zImage-support-for-arm64.patch" ]; then
-			wget --no-check-certificate https://gitee.com/yongmao_luo/yocto-meta-openeuler/raw/master/meta-openeuler/recipes-kernel/linux/files/patches/arm64/0001-arm64-add-zImage-support-for-arm64.patch
-		fi
-		popd
-		pushd "${OPENSOURCE_DIR}/linux5.10"
-		cp $DOCKER_FILEDIR/defconfig-kernel $OPENSOURCE_DIR/linux5.10/arch/arm64/configs/defconfig
+		pushd "${OPENSOURCE_DIR}/linux6.6"
+		cp $DOCKER_FILEDIR/defconfig-kernel $OPENSOURCE_DIR/linux6.6/arch/arm64/configs/defconfig
 		set +e
-		patch -p1 -N < ../../src/patches/openEuler/0001-arm64-add-zImage-support-for-arm64.patch
-		patch -p1 -N < ../../src/patches/openEuler/kernel-22.03-lts-sp3-mmc.patch
-		patch -p1 -N < ../../src/patches/openEuler/kernel-support-pfp.patch
-		patch -p1 -N < ../../src/patches/openEuler/kernel-support-ipc.patch
+		patch -p1 -N < ../../src/patches/openEuler/0001-kernel6.6-arm64-add-zImage-support-for-arm64.patch
+		patch -p1 -N < ../../src/patches/openEuler/kernel-support-i2c-quick.patch
 		set -e
 		make ARCH=arm64 CROSS_COMPILE=aarch64-openeuler-linux- defconfig O=$KERNEL_BUILD
 		make ARCH=arm64 CROSS_COMPILE=aarch64-openeuler-linux- LOCALVERSION="-openeuler" O=$KERNEL_BUILD -j32
 		popd
 	else
 		if [ "$DEBUG" == "yes" ]; then
-			pushd "${OPENSOURCE_DIR}/linux5.10"
+			pushd "${OPENSOURCE_DIR}/linux6.6"
 			CUSTOM_DEFCONFIG=$DOCKER_FILEDIR/defconfig-kernel
-			OLD_DEFCONFIG=$OPENSOURCE_DIR/linux5.10/arch/arm64/configs/defconfig
+			OLD_DEFCONFIG=$OPENSOURCE_DIR/linux6.6/arch/arm64/configs/defconfig
 
 			if [ "$(md5sum $OLD_DEFCONFIG | awk '{print $1}')" != "$(md5sum $CUSTOM_DEFCONFIG | awk '{print $1}')" ]; then
 				echo "custom/open_euler/defconfig-kernel has been modified!"
 				cp $CUSTOM_DEFCONFIG $OLD_DEFCONFIG
-				[ -e $OPENSOURCE_DIR/linux5.10/include/trace/trace.h ] && rm $OPENSOURCE_DIR/linux5.10/include/trace/trace.h
+				[ -e $OPENSOURCE_DIR/linux6.6/include/trace/trace.h ] && rm $OPENSOURCE_DIR/linux6.6/include/trace/trace.h
 				[ -n "$KERNEL_BUILD" ] && rm -rf $KERNEL_BUILD
 				make ARCH=arm64 CROSS_COMPILE=aarch64-openeuler-linux- defconfig O=$KERNEL_BUILD
 			fi
@@ -205,7 +195,7 @@ make_linux()
 		cp $KERNEL_BUILD/arch/arm64/boot/zImage $DOCKER_FILEDIR/zImage-debug
 		ZIMAGE_FILE=zImage-debug
 	else
-		ZIMAGE_FILE=zImage-5.10.0
+		ZIMAGE_FILE=zImage-6.6.0
 	fi
 	echo "make_linux end"
 }
@@ -230,7 +220,7 @@ make_uimage()
 {
 	echo "make_uimage begin"
 	pushd "${DOCKER_FILEDIR}"
-	./mkimage -A arm -O linux -T kernel -C none -a 0x98480000 -e 0x98480040 -n linux-5.10.0 -d $ZIMAGE_FILE uImage
+	./mkimage -A arm -O linux -T kernel -C none -a 0x98480000 -e 0x98480040 -n linux-6.6.0 -d $ZIMAGE_FILE uImage
 	popd
 
 	if [ ! -e "$DOCKER_FILEDIR"/uImage ]; then
@@ -263,6 +253,14 @@ make_dtb()
 		echo $'make "3with1" dtb begin'
 		dtc -I dts -O dtb -o $DTB_FILE_NAME hi${CHIP_PLATFORM}_mcs_3with1.dts
 		echo $'make "3with1" dtb end'
+	elif [ "$SYS_TYPE" == "oe_general" ] ; then
+		if [ ! -e "hi3095_general.dts" ]; then
+			echo "hi3095_general.dts not found"
+			exit 1
+		fi
+		echo $'make "hi3095_general" dtb begin'
+		dtc -I dts -O dtb -o $DTB_FILE_NAME hi3095_general.dts
+		echo $'make "hi3095_general" dtb end'
 	elif [ "$SYS_TYPE" == "oe_ubmc" -o "$SYS_TYPE" == "oe_openubmc" ] ; then
 		echo $'make "hi3095_ubmc" dtb begin'
 		dtc -I dts -O dtb -o $DTB_FILE_NAME hi3095_ubmc.dts

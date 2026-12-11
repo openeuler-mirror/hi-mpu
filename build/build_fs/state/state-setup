@@ -1,0 +1,79 @@
+#!/bin/sh
+# state-setup -- 只读根上的状态挂载（由 /etc/rcS.d/S10state 调用）
+#
+# 挂载表来自 /etc/state.conf：
+#   link  ：校验软链指向正确
+#   bind  ：把 /data 下的目录/文件 bind 到目标
+#   tmpfs ：在目标上挂 tmpfs
+# 另外补齐 openEuler volatile 脚本被摘掉后需要的临时目录。
+
+. /usr/sbin/state-lib.sh
+
+if ! no_overlay; then
+    warn "overlay mount detected -- refusing to continue"
+    grep ' overlay ' /proc/mounts >&2
+    exit 1
+fi
+
+[ -d /data ] || { warn "/data not mounted"; exit 1; }
+
+/usr/sbin/state-init || { warn "state-init failed"; exit 1; }
+
+# 播种后立即应用主机名（inittab 的 hostname 调用早于本脚本，首启会读到缺失）
+/bin/busybox hostname -F /etc/hostname 2>/dev/null \
+    || /bin/busybox hostname "$(cat /etc/state.tmpl/hostname 2>/dev/null)" 2>/dev/null
+
+mkdir -p /var/volatile/log /var/volatile/tmp 2>/dev/null
+chmod 755  /var/volatile/log 2>/dev/null
+chmod 1777 /var/volatile/tmp 2>/dev/null
+mkdir -p /run/lock /run/sepermit 2>/dev/null
+chmod 1777 /run/lock 2>/dev/null
+chmod 755  /run/sepermit 2>/dev/null
+mkdir -p /dev/shm 2>/dev/null
+chmod 1777 /dev/shm 2>/dev/null
+touch /var/volatile/log/lastlog /var/volatile/log/btmp /var/volatile/log/wtmp 2>/dev/null
+chmod 600 /var/volatile/log/btmp 2>/dev/null
+
+CONF=/etc/state.conf
+if [ -f "$CONF" ]; then
+    while read -r type target source mode; do
+        case "$type" in ''|'#'*) continue ;; esac
+        case "$type" in
+            link)
+                [ -L "$target" ] || { warn "not a symlink: $target"; exit 1; }
+                [ "$(readlink "$target")" = "$source" ] || {
+                    warn "symlink $target -> $(readlink "$target"), expected $source"
+                    exit 1
+                }
+                ;;
+            bind)
+                bind_one "$source" "$target" || { warn "bind failed: $target"; exit 1; }
+                ;;
+            tmpfs)
+                is_mounted "$target" || mount -t tmpfs -o "mode=${mode:-0755}" tmpfs "$target" \
+                    || { warn "tmpfs failed: $target"; exit 1; }
+                ;;
+        esac
+    done < "$CONF"
+else
+    warn "no /etc/state.conf, fallback to defaults"
+    bind_one /data/root    /root    || exit 1
+    bind_one /data/var/lib /var/lib || exit 1
+fi
+
+# 服务兜底：rcS.d 缺链接的历史版本里，显式拉起 networking + sshd
+if [ ! -e /etc/rcS.d/S40networking ]; then
+	if [ -x /etc/init.d/networking ]; then
+		say "fallback: starting networking"
+		/etc/init.d/networking start || warn "networking start failed"
+	fi
+fi
+if [ ! -e /etc/rcS.d/S41sshd ]; then
+	if [ -x /etc/init.d/sshd ]; then
+		say "fallback: starting sshd"
+		/etc/init.d/sshd start || warn "sshd start failed"
+	fi
+fi
+
+say "state mounted (root ro, no overlay)"
+echo "$(date '+%Y-%m-%d %H:%M:%S') state-setup ok" >> /data/log/state.log

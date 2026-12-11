@@ -63,6 +63,7 @@ s32 i3c_dev_do_priv_xfers_locked(hibmc_i3c_master *master, struct i3c_priv_xfer 
 s32 i3c_master_endaa_locked(struct i3c_master_controller *controller, struct i3c_entdaa_info *entdaa_info);
 enum i3c_addr_slot_status i3c_bus_get_addr_slot_status(struct i3c_bus *bus, u16 addr);
 void i3c_bus_set_addr_slot_status(struct i3c_bus *bus, u16 addr, enum i3c_addr_slot_status status);
+void hibmc_i3c_master_unregister(struct i3c_master_controller *controller);
 
 s32 i3c_dev_ccc_read_locked(struct i3c_master_controller *controller, dev_ccc_ioctl_xfer *ccc_xfer, u32 len);
 s32 i3c_dev_ccc_write_locked(struct i3c_master_controller *controller, dev_ccc_ioctl_xfer *ccc_xfer, u32 len);

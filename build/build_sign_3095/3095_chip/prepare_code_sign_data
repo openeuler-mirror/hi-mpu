@@ -6,7 +6,7 @@ BUILD_SIGN_DIR=$PWD/../..
 OPEN_SOURCE=$PWD/../../../../open_source
 source $BUILD_SIGN_DIR/common
 source $BUILD_SIGN_DIR/bsbc_img_head
-source $BUILD_SIGN_DIR/../version_5.10
+source $BUILD_SIGN_DIR/../version_6.6
 
 #
 # CMS_ROOT_CERT_HASH_OFF is stationary offset in l1fw.bin, this offset value could change by modify file secure_l1fw.lds before compile l1fw

@@ -659,7 +659,7 @@ static const struct mmc_host_ops g_hi_mci_ops = {
     .request = hi_mci_request,
     .set_ios = hi_mci_set_ios,
     .get_ro = hi_mci_get_ro,
-    .hw_reset = hi_mci_hw_reset,
+    .card_hw_reset = hi_mci_hw_reset,
 };
 
 const struct mmc_host_ops *hi_mci_get_ops(void)

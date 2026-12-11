@@ -295,7 +295,7 @@ update_cpio()
 update_cpio_for_uniproton()
 {
     #copy mcs_km.ko
-    pushd $TEMP_CPIO_UNPACKER_DIR/lib/modules/5.10.0-openeuler/extra
+    pushd $TEMP_CPIO_UNPACKER_DIR/lib/modules/6.6.0-openeuler/extra
     cp $UNIPROTON_OUTPUT_DIR/common/mcs_km.ko .
     popd
 
@@ -538,6 +538,167 @@ image_pack()
     cd $WORKING_DIR
 }
 
+# ===== 只读根 + 状态分区（无 overlay）=====
+# 每个 sed 后面都跟断言：OEE rootfs 换版本导致匹配失效时，构建直接失败，
+# 而不是产出一个"根又能被写"的镜像。
+assert_ro_grep()   { grep -q "$1" "$2" || { echo "[ro-rootfs] ASSERT FAIL: '$1' 不存在于 $2" >&2; exit 1; }; }
+assert_ro_absent() { ! grep -q "$1" "$2" || { echo "[ro-rootfs] ASSERT FAIL: '$1' 仍存在于 $2" >&2; exit 1; }; }
+
+prepare_readonly_rootfs()
+{
+	echo "prepare_readonly_rootfs begin"
+	pushd "$TEMP_CPIO_UNPACKER_DIR"
+
+	# 能力判定：本方案依赖 openEuler 的 sysvinit/rcS 与 PAM 结构，与 SYS_TYPE 名称无关。
+	# 结构不符（如纯 RTOS/无 init 的镜像）时给出明确错误，而不是静默产出半套镜像。
+	for _f in etc/inittab etc/rcS.d etc/init.d/checkroot.sh etc/pam.d; do
+		[ -e "$_f" ] || {
+			echo "[ro-rootfs] 当前 rootfs 缺少 $_f，不是 openEuler sysvinit 结构，无法应用只读根方案" >&2
+			exit 1
+		}
+	done
+
+	# 基线锚点：rootfs 换版本后 md5 会变，提示人工复核断言
+	if [ -f "$CUSTOM_DIR"/open_euler/openeuler-image-*.rootfs.cpio.gz ]; then
+		md5sum "$CUSTOM_DIR"/open_euler/openeuler-image-*.rootfs.cpio.gz \
+			> "$WORKING_DIR/../output/ro-rootfs-baseline.txt"
+		echo "[ro-rootfs] baseline: $(cat "$WORKING_DIR/../output/ro-rootfs-baseline.txt")"
+	fi
+
+	# 1) 只读根开关
+	sed -i 's/^ROOTFS_READ_ONLY=.*/ROOTFS_READ_ONLY=yes/' etc/default/rcS
+	assert_ro_grep '^ROOTFS_READ_ONLY=yes' etc/default/rcS
+
+	# 2) 去掉 inittab 的 remount,rw /
+	sed -i '\#mount -o remount,rw /#d' etc/inittab
+	assert_ro_absent 'remount,rw /' etc/inittab
+
+	# getty 换成包装脚本：首启先引导设置 root 口令
+	sed -i 's#^ttyS0::respawn:/sbin/getty#ttyS0::respawn:/usr/sbin/state-getty#' etc/inittab
+	assert_ro_grep 'state-getty' etc/inittab
+
+	# 3) checkroot 强制 ro（仅安全启动；非安全启动根保持 rw）
+	if ! grep -q 'force ro root' etc/init.d/checkroot.sh; then
+		sed -i '/^exec 0>&9 9>&-$/a [ "$ROOTFS_READ_ONLY" = "yes" ] \&\& _bc_sec=$(cat /proc/device-tree/boot_core/secure 2>/dev/null) \&\& [ "$_bc_sec" != "0" ] \&\& rootmode=ro   # force ro root (secure only)' \
+			etc/init.d/checkroot.sh
+	fi
+	assert_ro_grep 'force ro root' etc/init.d/checkroot.sh
+	assert_ro_grep 'boot_core/secure' etc/init.d/checkroot.sh
+
+	# 4) 摘掉 volatile / postinst 机制（它们默认根可写）
+	rm -f etc/rcS.d/S29read-only-rootfs-hook.sh
+	rm -f etc/rcS.d/S37populate-volatile.sh
+	rm -f etc/rcS.d/S99populate-openeuler-volatile.sh
+	rm -f etc/rcS.d/S99run-postinsts
+	if ls etc/rcS.d/ | grep -Eq 'S29read-only|S37populate|S99populate|S99run-postinsts'; then
+		echo "[ro-rootfs] ASSERT FAIL: volatile/postinst 链接未清理干净" >&2
+		exit 1
+	fi
+
+	rm -rf etc/rpm-postinsts/*
+	if [ -n "$(ls -A etc/rpm-postinsts 2>/dev/null)" ]; then
+		echo "[ro-rootfs] ASSERT FAIL: /etc/rpm-postinsts 未清空" >&2
+		exit 1
+	fi
+
+	# 5) mdev 不再自动挂载 mmc 分区
+	sed -i '/mdev-mount.sh/d' etc/mdev.conf
+	assert_ro_absent 'mdev-mount' etc/mdev.conf
+
+	# 6) 状态挂载脚本挂到 rcS.d 前段
+	ln -sf /usr/sbin/state-setup etc/rcS.d/S10state
+	[ -L etc/rcS.d/S10state ] || { echo "[ro-rootfs] ASSERT FAIL: S10state 未创建" >&2; exit 1; }
+
+	# 6.5) networking / sshd 挂回启动序列（去 overlay 后必须显式补回，否则网口不可达）
+	ln -sf ../init.d/networking etc/rcS.d/S40networking
+	ln -sf ../init.d/sshd etc/rcS.d/S41sshd
+	[ -L etc/rcS.d/S40networking ] || { echo "[ro-rootfs] ASSERT FAIL: S40networking 未创建" >&2; exit 1; }
+	[ -L etc/rcS.d/S41sshd ] || { echo "[ro-rootfs] ASSERT FAIL: S41sshd 未创建" >&2; exit 1; }
+
+	mkdir -p data
+
+	# 7) sshd：host key 放状态区，允许口令登录
+	sed -i -e '/^[[:space:]]*HostKey[[:space:]]/d' \
+	       -e '/^[[:space:]]*PermitRootLogin[[:space:]]/d' \
+	       -e '/^[[:space:]]*PasswordAuthentication[[:space:]]/d' \
+	       -e '/^[[:space:]]*UsePAM[[:space:]]/d' etc/ssh/sshd_config
+	cat >> etc/ssh/sshd_config <<'SSHD'
+
+# 本内核未编译 IPv6：sshd 默认 AddressFamily=any 会尝试绑定 IPv6 套接字，
+# 报 "socket: Address family not supported by protocol" 后直接退出。
+# 显式限定 IPv4，避免 sshd 起不来。
+AddressFamily inet
+
+# 本板 PAM 的 pam_setcred() 对 root 返回 EACCES，keyboard-interactive 认证
+# 通过后 sshd 会 fatal 并掐断会话；password 走原生 shadow 路径正常。
+# 禁用键盘交互认证，强制客户端走 password。
+KbdInteractiveAuthentication no
+ChallengeResponseAuthentication no
+
+# host keys live on the state partition
+HostKey /data/ssh/ssh_host_ed25519_key
+HostKey /data/ssh/ssh_host_rsa_key
+PermitRootLogin yes
+PasswordAuthentication yes
+UsePAM yes
+SSHD
+	assert_ro_grep '^AddressFamily inet' etc/ssh/sshd_config
+	assert_ro_grep '^KbdInteractiveAuthentication no' etc/ssh/sshd_config
+	assert_ro_grep '^HostKey /data/ssh/ssh_host_ed25519_key' etc/ssh/sshd_config
+
+	# 7.6) sshd 启动方式：start-stop-daemon -b 后台化 + sshd -D 前台运行。
+	# 板上实测：sshd 自带 fork 后台化后进程消失（ps 不可见），而 -D 前台可正常监听；
+	# 改由 start-stop-daemon -b 负责后台化并写 pidfile，-E 把错误落到 tmpfs，
+	# 避免“启动打印 done 但进程已死”的静默失败。
+	sed -i 's|start-stop-daemon -S -p $PIDFILE -x /usr/sbin/sshd -- $SSHD_OPTS|start-stop-daemon -S -b -m -p $PIDFILE -x /usr/sbin/sshd -- $SSHD_OPTS -D -E /var/run/sshd.log|g' etc/init.d/sshd
+	assert_ro_grep 'start-stop-daemon -S -b -m -p $PIDFILE' etc/init.d/sshd
+	assert_ro_grep '^PasswordAuthentication yes' etc/ssh/sshd_config
+	assert_ro_absent '^PasswordAuthentication no' etc/ssh/sshd_config
+
+
+	# 7.5) 网络默认模板：eth1 加 auto（保持 dhcp 环境无关；
+	# 需要静态 IP 的环境改一次 /data/etc/interfaces 即持久）
+	if grep -q '^iface eth1 inet dhcp' etc/network/interfaces; then
+		sed -i '/^iface eth1 inet dhcp/i auto eth1' etc/network/interfaces
+	fi
+	assert_ro_grep '^auto eth1' etc/network/interfaces
+
+	# 8) 生成身份模板（root 置空；软链由 state.conf 建立）
+	mkdir -p etc/identity.tmpl
+	cp -p etc/passwd  etc/identity.tmpl/passwd
+	cp -p etc/shadow  etc/identity.tmpl/shadow
+	cp -p etc/group   etc/identity.tmpl/group
+	cp -p etc/gshadow etc/identity.tmpl/gshadow 2>/dev/null || : > etc/identity.tmpl/gshadow
+
+	# root 置空：首启由 state-getty 引导设置口令
+	awk -F: 'BEGIN{OFS=":"} { if ($1=="root") { $2=""; $3=0; $4=0; $5=99999; $6=7 } print }' \
+		etc/identity.tmpl/shadow > etc/identity.tmpl/shadow.new
+	mv -f etc/identity.tmpl/shadow.new etc/identity.tmpl/shadow
+	chmod 600 etc/identity.tmpl/*
+	rm -f "$WORKING_DIR/../output/test_root_password.txt"
+	echo "==== initial root password: <empty>; set at first boot ===="
+
+	# 9) 安装运行期脚本并应用状态映射
+	. "$WORKING_DIR/state/state-config.sh"
+	for _s in state-lib.sh state-init state-setup state-getty state-passwd state-audit; do
+		_mode=755; [ "$_s" = "state-lib.sh" ] && _mode=644
+		install -m $_mode "$WORKING_DIR/state/$_s" "$TEMP_CPIO_UNPACKER_DIR/usr/sbin/$_s" || exit 1
+	done
+	state_apply_build "$TEMP_CPIO_UNPACKER_DIR" "$WORKING_DIR/state/state.conf" || exit 1
+
+	# 生成根基线清单（随镜像签名），供板端 state-audit 自证
+	sudo find . -xdev \( -path ./var/lib -o -path ./root -o -path ./data \) -prune -o \
+		-type f ! -name 'rootfs.manifest' ! -name 'rootfs.manifest.tmp' -print0 \
+		| LC_ALL=C sort -z | sudo xargs -0 sha256sum > rootfs.manifest.tmp
+	[ -s rootfs.manifest.tmp ] || { echo "[ro-rootfs] ASSERT FAIL: manifest empty" >&2; exit 1; }
+	chmod 644 rootfs.manifest.tmp
+	mv -f rootfs.manifest.tmp rootfs.manifest
+	echo "[ro-rootfs] manifest: $(wc -l < rootfs.manifest) files"
+
+	popd
+	echo "prepare_readonly_rootfs end"
+}
+
 delete_temp_file()
 {
     rm Hi${CHIP_PLATFORM}_ext4fs.img
@@ -553,6 +714,8 @@ unpacket_sdk
 unpacket_cpio
 update_cpio
 update_cpio_for_ext4
+# 所有走 eMMC/GPP ext4 打包的构建类型统一应用；结构差异由函数内的能力判定拦截
+prepare_readonly_rootfs
 make_ext4_image
 if [ "$CHIP_PLATFORM" == "3093" ]; then
     generate_cms_bin

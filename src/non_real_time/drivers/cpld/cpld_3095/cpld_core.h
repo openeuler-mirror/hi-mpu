@@ -7,7 +7,7 @@
 
 #ifndef _CPLD_CORE_H
 #define _CPLD_CORE_H
-#include <stdbool.h>
+#include <linux/types.h>
 
 typedef int (*CPLD_INIT)(void);
 typedef int (*CPLD_EXIT)(void);

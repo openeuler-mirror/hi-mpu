@@ -2,6 +2,8 @@
 /*
  * Copyright (c) HiSilicon Technologies Co., Ltd. 2024-2024. All rights reserved.
  */
+#include <linux/module.h>
+
 #ifdef CONFIG_POWER_FAIL_PROTECTION
 #include <linux/delay.h>
 #include <linux/platform_device.h>
@@ -416,7 +418,7 @@ static int pfp_register_dev(void)
         goto err;
     }
 
-    g_pfp_class = class_create(THIS_MODULE, PFP_DEVICE_NAME);
+    g_pfp_class = class_create(PFP_DEVICE_NAME);
     if (IS_ERR(g_pfp_class)) {
         ret = PTR_ERR(g_pfp_class);
         pr_err("pfp class_create failed (%d)\n", ret);
@@ -506,6 +508,7 @@ module_init(pfp_init);
 module_exit(pfp_exit);
 
 MODULE_AUTHOR("HiSilicon Technologies Co., Ltd");
-MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("pfp driver");
 #endif
+
+MODULE_LICENSE("GPL v2");

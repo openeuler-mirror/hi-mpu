@@ -6,7 +6,7 @@
  */
 
 #include "hilink_log.h"
-#include <stdarg.h>
+#include <linux/stdarg.h>
 
 static unsigned int log_append_ret_val(hilink_out_s *buf, unsigned int ret_val, log_type_e data_type)
 {

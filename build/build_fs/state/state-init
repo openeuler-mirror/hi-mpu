@@ -1,0 +1,78 @@
+#!/bin/sh
+# state-init -- 首次启动准备 /data 骨架（只读根 + 状态分区）
+#
+# 与 /etc/state.conf 配合：
+#   - seed 行：source 不存在时，用 /etc/state.tmpl/<name> 播种
+#   - link/bind 行：确保 source 的父目录存在
+# 身份四文件仍需特殊处理（root 置空、生成封条），保留在本脚本内。
+
+. /usr/sbin/state-lib.sh
+
+STATE=/data
+[ -d "$STATE" ] || die "no /data mounted"
+
+mkdir -p "$STATE/identity" "$STATE/etc" "$STATE/ssh" "$STATE/root" "$STATE/var/lib" "$STATE/log"
+
+# machine-id：每台唯一（busybox 的 od 不支持 -An，用 md5sum 取 32 位）
+if [ ! -s "$STATE/etc/machine-id" ]; then
+    dd if=/dev/urandom bs=16 count=1 2>/dev/null | md5sum | cut -c1-32 \
+        > "$STATE/etc/machine-id"
+    chmod 444 "$STATE/etc/machine-id"
+    say "machine-id generated"
+fi
+
+# /var/lib：首次从镜像拷一份，之后一直用状态区
+if [ -d /var/lib ] && [ ! -e "$STATE/var/lib/.seeded" ]; then
+    cp -a /var/lib/. "$STATE/var/lib/" 2>/dev/null
+    touch "$STATE/var/lib/.seeded"
+fi
+
+# 身份四文件：从模板导入并封存
+ID="$STATE/identity"
+if [ ! -f "$ID/.sealed" ]; then
+    for f in $IDENTITY_FILES; do
+        if [ -f "/etc/identity.tmpl/$f" ]; then
+            cp -p "/etc/identity.tmpl/$f" "$ID/$f"
+        else
+            : > "$ID/$f"
+        fi
+        case "$f" in
+            passwd|group)  chmod 644 "$ID/$f" ;;
+            shadow|gshadow) chmod 600 "$ID/$f" ;;
+        esac
+    done
+    do_seal || die "seal failed"
+    touch "$STATE/.provisioned"
+    say "identity initialized from image template"
+fi
+
+CONF=/etc/state.conf
+if [ -f "$CONF" ]; then
+    while read -r type target source mode; do
+        case "$type" in ''|'#'*) continue ;; esac
+        case "$type" in
+            seed)
+                if [ ! -e "$source" ]; then
+                    # 目标可能是坏/自循环软链（p1 残留旧 rootfs 的 /etc/* 时），先清掉
+                    [ -L "$source" ] && rm -f "$source"
+                    tpl="/etc/state.tmpl/$(basename "$target")"
+                    if [ -f "$tpl" ]; then
+                        cp -p "$tpl" "$source"
+                        say "seeded $source"
+                    fi
+                    if [ -f "$source" ] && [ -n "$mode" ]; then
+                        chmod "$mode" "$source" 2>/dev/null
+                    fi
+                fi
+                ;;
+            link|bind)
+                mkdir -p "$(dirname "$source")" 2>/dev/null
+                ;;
+        esac
+    done < "$CONF"
+else
+    warn "no /etc/state.conf"
+fi
+
+sync
+say "state init done"

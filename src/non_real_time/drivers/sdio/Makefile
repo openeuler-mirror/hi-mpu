@@ -23,7 +23,7 @@ mmc_core-y += $(core_DIR)/mmc_ops.o $(core_DIR)/sd.o $(core_DIR)/sd_ops.o $(core
 mmc_core-y += $(core_DIR)/sdio_ops.o $(core_DIR)/sdio_bus.o $(core_DIR)/sdio_cis.o $(core_DIR)/sdio_io.o
 
 mmc_core-y += $(core_DIR)/sdio_irq.o $(core_DIR)/regulator.o $(core_DIR)/slot-gpio.o $(core_DIR)/pwrseq.o
-mmc_core-y += $(core_DIR)/debugfs.o
+mmc_core-$(CONFIG_DEBUG_FS) += $(core_DIR)/debugfs.o
 mmc_block-y := $(core_DIR)/block.o $(core_DIR)/queue.o
 
 MODULE_MAKE=$(shell pwd)

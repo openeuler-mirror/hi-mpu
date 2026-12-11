@@ -78,7 +78,6 @@ static s32 hisi_spi_register_controller(struct device *dev, struct spi_controlle
     ctlr->set_cs = hi3095_spi_set_cs;
     ctlr->transfer_one = hi3095_spi_transfer_one;
 
-    ctlr->flags |= SPI_MASTER_GPIO_SS;
     ctlr->handle_err = hi3095_spi_handle_err;
     ctlr->dev.of_node = dev->of_node;
     ctlr->use_gpio_descriptors = true;

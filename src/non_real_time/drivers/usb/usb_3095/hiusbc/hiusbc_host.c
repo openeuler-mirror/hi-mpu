@@ -7,6 +7,7 @@
 
 #include <linux/platform_device.h>
 #include <linux/ioport.h>
+#include <linux/property.h>
 
 #include <linux/usb/ch9.h>
 #include <linux/usb/gadget.h>
@@ -114,7 +115,7 @@ int hiusbc_host_init(struct hiusbc *hiusbc)
     }
 
     if (prop_idx) {
-        ret = platform_device_add_properties(xhci, props);
+        ret = device_create_managed_software_node(&xhci->dev, props, NULL);
         if (ret) {
             dev_err(hiusbc->dev, "Can't add properties to xhci\n");
             goto exit;

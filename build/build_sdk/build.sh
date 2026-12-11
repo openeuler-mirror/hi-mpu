@@ -31,12 +31,18 @@ APPEND_UBMC_MODULE='dfx pwm sol i2s i3c sata_phy sac_mem serdes scene_mgmt gmac 
 					hibmc_drm_lvds hibmc_drm pfp firmware_loader efuse ddrc dboot ipmb peci hisport sgpio \
 					usb_device secfwlog sys_info jlc cpld superio mctp'
 
+APPEND_3095_GENERAL_MODULE='sol hostrtc i2s sata_phy sac_mem serdes scene_mgmt gmac \
+					hibmc_drm_lvds hibmc_drm pfp firmware_loader efuse pwm ipmb'
+
 if [ "$1" = "3095" ]; then
     export HI3093_CHIP=n
     export HI3095_CHIP=y
 	if [ "$2" = "oe_ubmc" -o "$2" = "oe_openubmc" ]; then
 		export UBMC_FLAGS=y
 		MODULE_ORDER_LIST="$MODULE_ORDER_LIST $APPEND_UBMC_MODULE"
+	elif [ "$2" = "oe_general" ]; then
+		export GENERAL_FLAGS=y
+		MODULE_ORDER_LIST="$MODULE_ORDER_LIST $APPEND_3095_GENERAL_MODULE"
 	else
 		MODULE_ORDER_LIST="$MODULE_ORDER_LIST $APPEND_3095_MODULE"
 	fi
@@ -72,6 +78,7 @@ if [ -d "${SDK_MODULE_SYMVERS}" ];then
 fi
 mkdir -p $SDK_MODULE_SYMVERS
 chown ${USER} $SDK_MODULE_SYMVERS
+touch $SDK_MODULE_SYMVERS/Module.symvers
 
 SECUREC_MODULE_SYMVERS=${SDK_BUILD_DIR}/../../tempsymvers/securec
 KBUILD_EXTRA_SYMBOLS+="$SECUREC_MODULE_SYMVERS/Module.symvers "
@@ -87,6 +94,10 @@ fi
 
 for module in $MODULE_ORDER_LIST
 do
+	if [ "$GENERAL_FLAGS" = "y" ] && [ "$module" = "uart" ]; then
+		echo "skip vendor uart for oe_general (8250_dw used)"
+		continue
+	fi
 	echo $module
 	skip_exclude_module $module
 
@@ -111,7 +122,7 @@ do
 	PROJECT_ROOT=$(cd ${SDK_BUILD_DIR}/../.. && pwd)
 	if [ "${KERNEL_VERSION_MAIN}" == "4.4" ];then
 		sed "s|${PROJECT_ROOT}/||" Module.symvers > $SDK_MODULE_SYMVERS/Module.symvers
-	elif [ "${KERNEL_VERSION_MAIN}" == "5.10" ];then
+	elif [ "${KERNEL_VERSION_MAIN}" == "6.6" ];then
 		sed "s|${PROJECT_ROOT}/||" Module.symvers >> $SDK_MODULE_SYMVERS/Module.symvers
 	fi
 

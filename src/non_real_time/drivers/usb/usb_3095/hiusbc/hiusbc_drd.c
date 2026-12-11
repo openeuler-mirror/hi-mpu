@@ -36,7 +36,7 @@ static int hiusbc_create_drd_class(struct hiusbc *hiusbc)
 
     mutex_lock(&g_drd_cls.lock);
     if (!g_drd_cls.cls) {
-        cls = class_create(THIS_MODULE, "usbdrd");
+        cls = class_create("usbdrd");
         if (IS_ERR(cls)) {
             dev_err(hiusbc->dev, "create usbdrd class failed.\n");
             ret = PTR_ERR(cls);

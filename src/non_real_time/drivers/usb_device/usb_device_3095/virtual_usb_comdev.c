@@ -977,7 +977,7 @@ int usb_dev_attach_driver(USB_COMPOSITE_DEV_S *dev)
     }
 
     dev->driver.udc_name = dev->name;
-    ret = usb_gadget_probe_driver(&dev->driver);
+    ret = usb_gadget_register_driver(&dev->driver);
     if (ret) {
         dev->driver.udc_name = NULL;
         usb_ds_increase(dev, attach_driver_error);

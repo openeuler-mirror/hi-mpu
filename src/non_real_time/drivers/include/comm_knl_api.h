@@ -59,7 +59,7 @@
 #endif
 
 #ifndef DECLARE_MUTEX
-#define DECLARE_MUTEX               DEFINE_SEMAPHORE
+#define DECLARE_MUTEX(name)         DEFINE_SEMAPHORE(name, 1)
 #endif
 
 #define bit_value(val, offset)      (((val) >> (offset)) & 0x1)

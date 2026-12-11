@@ -48,7 +48,7 @@ update_initrd() {
     #拷贝ko
     cd $INITRD_PATH/lib/modules/
     if [ "$SYS_TYPE" == "oe_uniproton" ]; then
-        cp $PROJECT_PATH/build/build_uniproton/output/common/mcs_km.ko ./5.10.0-openeuler/extra/mcs_km.ko
+        cp $PROJECT_PATH/build/build_uniproton/output/common/mcs_km.ko ./6.6.0-openeuler/extra/mcs_km.ko
     fi
     mkdir hi309x
     cp $PROJECT_PATH/build/build_sdk/ko/* $PROJECT_PATH/build/build_sfc/sfc_output/ko/

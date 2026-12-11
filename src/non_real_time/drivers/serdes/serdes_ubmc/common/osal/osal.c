@@ -6,7 +6,7 @@
  */
 
 
-#include <stdarg.h>
+#include <linux/stdarg.h>
 #include "log_api.h"
 #include "osal.h"
 

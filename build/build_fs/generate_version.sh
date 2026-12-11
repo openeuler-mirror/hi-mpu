@@ -13,7 +13,7 @@ if [ -z "$ROOTFS_DIR" ] || [ ! -d "$ROOTFS_DIR" ]; then
 fi
 
 # 定义SDK版本信息
-SDK_VERSION="HiSolarA2RT V100R002C00SPC002B060"
+SDK_VERSION="HiSolarA2RT V100R002C00SPC003B020"
 BUILD_DATE=$(date "+%F %T")
 GIT_COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 

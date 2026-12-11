@@ -17,8 +17,6 @@
 #include "comm_knl_api.h"
 #include "dp/dp_hw.h"
 
-#define PLAT_SOURCE_SIZE 2
-
 struct drm_device;
 
 struct hibmc_vdac {
@@ -43,6 +41,8 @@ struct hibmc_drm_private {
     struct hibmc_dp dp;
 
     bool mode_config_initialized;
+    bool irq_installed;
+    int irq;
 };
 
 static inline struct hibmc_dp *to_hibmc_dp(struct drm_connector *connector)

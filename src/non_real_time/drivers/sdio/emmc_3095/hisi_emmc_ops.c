@@ -470,7 +470,7 @@ static void hisi_mmc_reset_hw(struct mmc_host *mmc)
 static const struct mmc_host_ops hisi_mmc_ops = {
     .request = hisi_mmc_request,
     .set_ios = hisi_mmc_set_ios,
-    .hw_reset = hisi_mmc_reset_hw,
+    .card_hw_reset = hisi_mmc_reset_hw,
     .execute_tuning = hisi_mmc_hs200_tuning,
 };
 

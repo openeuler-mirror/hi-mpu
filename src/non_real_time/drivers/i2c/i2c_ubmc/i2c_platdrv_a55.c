@@ -29,7 +29,7 @@ struct i2c_platdrv_platform {
     irqreturn_t (*irq_routine)(int, void *);
 };
 
-static DEFINE_SEMAPHORE(i2c_platdrv_sem);
+static DEFINE_SEMAPHORE(i2c_platdrv_sem, 1);
 
 unsigned int i2c_platdrv_random(void)
 {

@@ -7,7 +7,7 @@
 
 #include <drm/drm_device.h>
 #include <drm/drm_print.h>
-#include <drm/drm_dp_helper.h>
+#include <drm/display/drm_dp_helper.h>
 #include <linux/delay.h>
 #include <linux/securec.h>
 #include "dp_comm.h"
@@ -232,7 +232,7 @@ static int hibmc_dp_link_training_cr(struct hibmc_dp_dev *dp)
 
     voltage_tries = 1;
     for (cr_tries = 0; cr_tries < EIGHTY; cr_tries++) {
-        drm_dp_link_train_clock_recovery_delay(dp->dpcd);
+        drm_dp_link_train_clock_recovery_delay(dp->aux, dp->dpcd);
         ret = drm_dp_dpcd_read_link_status(dp->aux, lane_status);
         if (ret != DP_LINK_STATUS_SIZE) {
             drm_err(dp->dev, "Get lane status failed\n");
@@ -285,7 +285,7 @@ static int hibmc_dp_link_training_channel_eq(struct hibmc_dp_dev *dp)
     }
 
     for (eq_tries = 0; eq_tries < HIBMC_EQ_MAX_RETRY; eq_tries++) {
-        drm_dp_link_train_channel_eq_delay(dp->dpcd);
+        drm_dp_link_train_channel_eq_delay(dp->aux, dp->dpcd);
         ret = drm_dp_dpcd_read_link_status(dp->aux, lane_status);
         if (ret != DP_LINK_STATUS_SIZE) {
             drm_err(dp->dev, "get lane status failed\n");

@@ -1,0 +1,21 @@
+#!/bin/sh
+# state-passwd -- 修改口令（只读根下唯一可用的改密命令）
+#
+# 用法: state-passwd [user]
+# 直接写 /data/identity/shadow 并重封条，不经过 PAM/passwd。
+
+. /usr/sbin/state-lib.sh
+
+USER=${1:-root}
+
+printf 'New password for %s: ' "$USER"
+if [ -t 0 ]; then stty -echo; read -r P1; stty echo; echo; else read -r P1; fi
+printf 'Retype password: '
+if [ -t 0 ]; then stty -echo; read -r P2; stty echo; echo; else read -r P2; fi
+
+[ -n "$P1" ] || die "empty password"
+[ ${#P1} -ge 8 ] || die "too short (min 8)"
+[ "$P1" = "$P2" ] || die "mismatch"
+
+set_password "$USER" "$P1" || die "failed to update shadow"
+say "password updated for $USER"
