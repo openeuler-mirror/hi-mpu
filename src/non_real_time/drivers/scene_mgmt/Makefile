@@ -1,6 +1,6 @@
 MODULE_MAKE := $(shell pwd)
 
-ifeq ($(UBMC_FLAGS), y)
+ifneq ($(filter y,$(UBMC_FLAGS) $(GENERAL_FLAGS)),)
     MAKE_DIR := scene_mgmt_ubmc
 else
     MAKE_DIR := scene_mgmt_3095

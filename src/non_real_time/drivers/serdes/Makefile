@@ -1,6 +1,6 @@
 MODULE_MAKE := $(shell pwd)
 
-ifeq ($(UBMC_FLAGS), y)
+ifneq ($(filter y,$(UBMC_FLAGS) $(GENERAL_FLAGS)),)
     MAKE_DIR := serdes_ubmc
 else
     MAKE_DIR := serdes_3095

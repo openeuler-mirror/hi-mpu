@@ -5,7 +5,7 @@ ifeq ($(HI3093_CHIP), y)
 	spi_hi3093_drv-objs := spi_3093/spi_hi3093.o
 
 else
-	ifeq ($(UBMC_FLAGS), y)
+    ifneq ($(filter y,$(UBMC_FLAGS) $(GENERAL_FLAGS)),)
 		obj-m := spi_ubmc_drv.o
 		spi_ubmc_drv-objs := spi_3095/spi_ubmc/spi_drv.o spi_3095/spi_ubmc/spi_process.o spi_3095/spi_ubmc/spi_irq.o
 

@@ -10,7 +10,7 @@ ifeq ($(HI3093_CHIP), y)
 virtual_usb_device-objs := usb_device_3093/virtual_usb_dev.o
 endif
 
-ifeq ($(UBMC_FLAGS), y)
+ifneq ($(filter y,$(UBMC_FLAGS) $(GENERAL_FLAGS)),)
 ccflags-y += -I$(SDK_ROOT)/dfx/dfx_3095
 ccflags-y += -I$(SDK_ROOT)/usb_device/usb_device_3095
 
