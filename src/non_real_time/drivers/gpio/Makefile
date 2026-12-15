@@ -1,6 +1,6 @@
 include $(SDK_ROOT)/Makefile.cfg
 
-ifeq ($(UBMC_FLAGS), y)
+ifneq ($(filter y,$(UBMC_FLAGS) $(GENERAL_FLAGS)),)
 	obj-m := gpio_ubmc_drv.o
 	gpio_ubmc_drv-objs := gpio_ubmc/gpio_interrupt.o \
 				gpio_ubmc/gpio_ker.o \

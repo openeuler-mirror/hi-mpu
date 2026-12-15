@@ -20,19 +20,20 @@ export KERNEL_BUILD=$SDK_BUILD_DIR/../output/kernel_build
 EXCLUDE_MODULE_LIST="Makefile.cfg"
 # modules dir name,by depend order,else cause compile warning and insmod fail
 MODULE_ORDER_LIST='log comm io_config timer watchdog bmcrtc mdio \
-                   gpio spi i2c sfccom \
-                   uart uart_connect sdio adc usb_core usb trng \
+                   gpio spi sfccom \
+                   sdio adc usb_core usb trng \
                    local_bus pcie hisi_can devmem msg'
 
-APPEND_3093_MODULE='peci dboot gmac'
-APPEND_3095_MODULE='i2s sata_phy sac_mem serdes scene_mgmt gmac \
+APPEND_3093_MODULE='i2c uart uart_connect peci dboot gmac'
+APPEND_3095_MODULE='i2c uart uart_connect i2s sata_phy sac_mem serdes scene_mgmt gmac \
 					hibmc_drm_lvds hibmc_drm pfp firmware_loader efuse pwm'
-APPEND_UBMC_MODULE='dfx pwm sol i2s i3c sata_phy sac_mem serdes scene_mgmt gmac \
+APPEND_UBMC_MODULE='i2c uart uart_connect dfx pwm sol i2s i3c sata_phy sac_mem serdes scene_mgmt gmac \
 					hibmc_drm_lvds hibmc_drm pfp firmware_loader efuse ddrc dboot ipmb peci hisport sgpio \
 					usb_device secfwlog sys_info jlc cpld superio mctp'
 
-APPEND_3095_GENERAL_MODULE='sol hostrtc i2s sata_phy sac_mem serdes scene_mgmt gmac \
-					hibmc_drm_lvds hibmc_drm pfp firmware_loader efuse pwm ipmb'
+APPEND_3095_GENERAL_MODULE='dfx pwm sol hostrtc i2s i3c sata_phy sac_mem serdes scene_mgmt gmac \
+					hibmc_drm_lvds hibmc_drm pfp firmware_loader efuse ddrc dboot ipmb peci sgpio \
+					usb_device secfwlog sys_info jlc superio mctp'
 
 if [ "$1" = "3095" ]; then
     export HI3093_CHIP=n
@@ -94,10 +95,6 @@ fi
 
 for module in $MODULE_ORDER_LIST
 do
-	if [ "$GENERAL_FLAGS" = "y" ] && [ "$module" = "uart" ]; then
-		echo "skip vendor uart for oe_general (8250_dw used)"
-		continue
-	fi
 	echo $module
 	skip_exclude_module $module
 
@@ -134,4 +131,3 @@ printf "\r\n\r\n\r\n################################### Finish to build driver m
 
 #copy Module.symvers to build path
 cp $SDK_MODULE_SYMVERS/Module.symvers $SDK_BUILD_DIR/
-

@@ -420,7 +420,7 @@ update_cpio_for_ext4()
         cp $WORKING_DIR/script_3095/hi3095_upgrade.sh $TEMP_CPIO_UNPACKER_DIR/
         cp $WORKING_DIR/script_3095/link_emmc_devs $TEMP_CPIO_UNPACKER_DIR/
 
-        if [ "$SYS_TYPE" == "oe_ubmc" -o "$SYS_TYPE" == "oe_openubmc" ]; then
+        if [ "$SYS_TYPE" == "oe_ubmc" -o "$SYS_TYPE" == "oe_openubmc" -o "$SYS_TYPE" == "oe_general" ]; then
             cp $WORKING_DIR/script_3095/hi3095_ubmc_init.sh $TEMP_CPIO_UNPACKER_DIR/hi3095_init.sh
         else
             cp $WORKING_DIR/script_3095/hi3095_init.sh $TEMP_CPIO_UNPACKER_DIR/hi3095_init.sh
